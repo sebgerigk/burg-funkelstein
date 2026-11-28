@@ -419,3 +419,24 @@ Rückmeldung: Die Sprache klang abgehackt, die Inhalte waren zu dünn (z. B. „
 **Stufen:** Schon zwei leichte Runden (statt drei) machen eine Station schwerer – damit Kinder, denen es zu leicht ist, schneller dorthin kommen, wo es spannend wird.
 
 **Neue Prüfung (`node tools/audit.mjs`, läuft mit `tools/check.mjs`)**: erzeugt je Station und Stufe 300 Runden und zählt, wie viele verschiedene Aufgaben ein Kind bekommt und wie viele Antworten zur Auswahl stehen. Mindestens 6 / 8 / 8 / 10 verschiedene Aufgaben und 3 Antworten (Stufe 1 bis zu 2) – sonst schlägt die Prüfung fehl. Dazu inhaltliche Regeln (z. B. die Fallen bei den Schilden). Das ist der Teil, der vorher fehlte: Der alte Test prüfte nur, ob alles fehlerfrei läuft, nicht ob es reicht.
+
+---
+
+## 14. Schreibturm: wirklich malen (28.11.2026)
+
+Rückmeldung: Der Schreibturm war zu leicht – man zieht Fips über einen breiten Weg und kann kaum etwas falsch machen.
+
+Neu: Ab Stufe 2 gibt es keinen Weg mehr, das Kind malt selbst mit dem Finger – mit immer weniger Hilfe:
+
+| Stufe | Hilfe | Toleranz |
+|---|---|---|
+| 1 | breiter Weg, Fips wird gezogen (wie bisher, zum Einstieg) | – |
+| 2 | dünne Punktlinie, nummerierte Startpunkte, ein Punkt zeigt einmal den ersten Strich | ca. 4 mm |
+| 3 | nur ein blasser Schatten und die Startpunkte | ca. 4 mm |
+| 4 | leeres Feld, die Vorlage steht daneben – frei nachmalen | ca. 4 mm, Größe und Lage dürfen etwas abweichen |
+
+Bewertet wird die Form (`js/games/drawing.js`): Die Vorlage muss fast ganz getroffen sein, **jeder** Strich (auch die Punkte auf Ä, Ö, Ü), und das Gemalte muss fast ganz auf der Vorlage liegen. Die Reihenfolge der Striche ist egal. Ein Strich weit daneben verschwindet wieder („Hm, schau noch mal!"); zu viele Striche ohne Erfolg: alles weg, noch einmal. Nach zwei Fehlversuchen kommt die Punktlinie als Hilfe zurück.
+
+Geprüft mit `node tools/drawcheck.mjs` (läuft mit `tools/check.mjs`): sorgfältig Gemaltes gilt zu 100 %, mit Zittern (bis ca. 3 mm) zu 96–100 %; halb Gemaltes und Gekritzel gelten nie; von allen Buchstaben- und Formpaaren einer Stufe gelten nur zwei sehr ähnliche als verwechselbar (N statt M auf Stufe 3, Q statt D auf Stufe 4). Zusätzlich im Browser geprüft: Kritzeln und halbe Buchstaben werden abgelehnt, ein zittrig, aber sorgfältig gemalter Buchstabe angenommen.
+
+**Stimme:** Alle Sätze werden mit Anna in normalem Tempo neu erzeugt (das verlangsamte Tempo klang unnatürlich). `node tools/check.mjs --release` schlägt fehl, solange ein Satz keinen Clip hat – vorher wird nichts auf `main` veröffentlicht. So gibt es nie wieder zwei Stimmen.

@@ -39,9 +39,7 @@ else:
     VOICE = "Yannick (Premium)"
 # Kurze Stille vor jedem Clip: ohne sie verschluckt die Tonausgabe gern die erste Silbe.
 LEAD_IN = "[[slnc 250]] "
-VERSION = "v1"
-# Sprechtempo in Wörtern pro Minute: für Drei- und Vierjährige etwas langsamer als sonst (etwa 180).
-WORDS_PER_MIN = 160
+VERSION = "v2"   # v2: normales Sprechtempo (das verlangsamte klang unnatürlich) – alle Clips werden neu erzeugt
 # Klang: Die Stimme liefert Details bis etwa 20 kHz. Mit 44,1 kHz bleiben s, sch, f und z
 # klar unterscheidbar (bei 22 kHz war über 11 kHz alles abgeschnitten).
 RATE = 44100
@@ -89,7 +87,7 @@ def render(text, target):
     with tempfile.TemporaryDirectory() as tmp:
         raw = os.path.join(tmp, "say.wav")
         clean = os.path.join(tmp, "clip.wav")
-        subprocess.run(["say", "-v", VOICE, "-r", str(WORDS_PER_MIN), f"--data-format=LEI16@{RATE}", "-o", raw, LEAD_IN + text], check=True)
+        subprocess.run(["say", "-v", VOICE, f"--data-format=LEI16@{RATE}", "-o", raw, LEAD_IN + text], check=True)
         with wave.open(clean, "wb") as w:
             w.setnchannels(1)
             w.setsampwidth(2)

@@ -366,10 +366,27 @@ svg { display: block; }
 .seq-arrow { width: 4vmin; height: 4vmin; border-top: .8vmin solid rgba(61, 43, 74, .45); border-right: .8vmin solid rgba(61, 43, 74, .45); rotate: 45deg; }
 .seq-card { width: 20vmin; height: 20vmin; padding: 1.4vmin; }
 
+/* ---------- Malen ohne Weg ---------- */
+.draw-mode .guide path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.draw-mode.g-dotted .guide path { stroke: #9067e0; stroke-width: 4; stroke-dasharray: 2 11; }
+.draw-mode.g-faint .guide path { stroke: #e6dcf5; stroke-width: 16; stroke-dasharray: none; }
+.draw-mode.g-hidden .guide path { stroke: none; }
+/* Hilfe nach zwei Fehlversuchen: die Punktlinie kommt wieder */
+.draw-mode.g-help .guide path { stroke: #9067e0; stroke-width: 4; stroke-dasharray: 2 11; }
+.draw-frame { fill: none; stroke: #e3d6f6; stroke-width: 3; stroke-dasharray: 10 10; }
+.userink path { fill: none; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.userink.fade path, .userink path.fade { opacity: 0; transition: opacity .35s; }
+.clean path { fill: none; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .4s; }
+.drawn .clean path { opacity: 1; }
+.drawn .guide, .drawn .starts { opacity: 0; transition: opacity .3s; }
+.draw-mode .trace-svg { cursor: crosshair; }
+.draw-model { width: 22vmin; padding: 1.4vmin; flex: none; }
+.draw-model svg { width: 100%; height: auto; }
+
 /* ---------- Buchstaben, Name, Zahlen ---------- */
 .trace-layout { display: flex; flex-direction: column; align-items: center; gap: 2vmin; }
 .trace-row { display: flex; align-items: center; gap: 3vmin; }
-.trace-row:has(.letter-pic) .trace-svg { width: min(74vmin, calc(100vw - 56vmin)); }
+.trace-row:has(.letter-pic) .trace-svg, .trace-row:has(.draw-model) .trace-svg { width: min(72vmin, calc(100vw - 60vmin)); }
 .letter-pic { width: 20vmin; display: flex; flex-direction: column; align-items: center; gap: .6vmin; padding: 1.6vmin; opacity: .55; transform: scale(.92); transition: opacity .3s, transform .3s; }
 .letter-pic .pic { width: 15vmin; height: 15vmin; }
 .letter-pic b { font-size: 7vmin; font-weight: 900; color: #4aa3ff; line-height: 1; }

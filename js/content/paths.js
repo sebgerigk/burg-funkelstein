@@ -116,7 +116,7 @@ export const FORMEN_ITEMS = {
   tanne: { strokes: ['M200 25 L120 110 H160 L100 190 H300 L240 110 H280 L200 25', 'M200 190 V240'], fill: [[0, '#5cc96b']] },
 };
 
-const FORMEN = [
+export const FORMEN = [
   ['kreis', 'kreuz', 'kreuz2', 'ei', 'schnecke', 'mond'],
   ['kreis', 'kreuz2', 'ei', 'schnecke', 'mond', 'sonne', 'ballon', 'schneemann'],
   ['quadrat', 'dreieck', 'rechteck', 'raute', 'haus', 'sonne', 'ballon', 'schneemann', 'mond', 'ei'],

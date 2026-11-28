@@ -24,9 +24,18 @@ for (const f of [...walk(join(ROOT, 'js')), join(ROOT, 'css/app.css')]) {
   const rel = relative(ROOT, f);
   if (!sw.includes(`'${rel}'`)) fail(`${rel} fehlt in sw.js (CORE) – und CACHE hochzählen.`);
 }
-// Inhalte: genug Abwechslung und nicht zu leicht (tools/audit.mjs)
+// Sprach-Clips: Fehlt einer, spricht das Gerät mit seiner eigenen Stimme – dann hört das Kind zwei Stimmen.
+// Mit --release (vor jedem Veröffentlichen auf main) ist das ein Fehler, sonst nur ein Hinweis.
+const clips = JSON.parse(readFileSync(join(ROOT, 'assets/audio/index.json'), 'utf8'));
+const noClip = now.filter(t => !clips[t]);
+if (noClip.length && process.argv.includes('--release')) fail(`${noClip.length} Sätze ohne Sprach-Clip – erst auf dem Mac \`python3 tools/gen-audio.py\` ausführen. Z. B.: ${noClip.slice(0, 3).join(' | ')}`);
+else if (noClip.length) console.log(`Hinweis: ${noClip.length} Sätze ohne Sprach-Clip (vor dem Veröffentlichen erzeugen).`);
+
+// Inhalte: genug Abwechslung und nicht zu leicht (tools/audit.mjs), freies Malen wird richtig bewertet (tools/drawcheck.mjs)
 const { spawnSync } = await import('node:child_process');
 const audit = spawnSync(process.execPath, [join(ROOT, 'tools/audit.mjs')], { encoding: 'utf8' });
 if (audit.status !== 0) fail('Inhalte zu dünn oder zu leicht:\n' + audit.stdout);
+const dc = spawnSync(process.execPath, [join(ROOT, 'tools/drawcheck.mjs')], { encoding: 'utf8' });
+if (dc.status !== 0) fail('Bewertung beim Malen unzuverlässig:\n' + dc.stdout);
 console.log(problems ? `${problems} Problem(e).` : `Alles in Ordnung (${now.length} Sätze).`);
 process.exit(problems ? 1 : 0);

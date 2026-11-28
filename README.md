@@ -32,7 +32,15 @@ python3 tools/gen-audio.py
 node tools/check.mjs
 ```
 
-prüft, ob die Satzliste aktuell ist, alle Dateien im Service Worker stehen und kein Satz länger als acht Wörter ist.
+prüft, ob die Satzliste aktuell ist, alle Dateien im Service Worker stehen, kein Satz länger als acht Wörter ist, jede Station genug Abwechslung hat (`tools/audit.mjs`) und freies Malen zuverlässig bewertet wird (`tools/drawcheck.mjs`).
+
+Vor dem Veröffentlichen auf `main` zusätzlich:
+
+```bash
+node tools/check.mjs --release
+```
+
+Das schlägt fehl, solange ein Satz keinen Sprach-Clip hat (sonst spricht das Gerät mit einer zweiten Stimme).
 
 ## Aufbau
 

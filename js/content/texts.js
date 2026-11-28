@@ -85,6 +85,7 @@ export const T = {
 
   // Schreibturm
   weg: 'Fahr den Weg mit dem Finger nach.',
+  linie: 'Mal die Linie mit dem Finger nach.',
   weg_start: 'Fang bei mir an!',
   weiter: 'Und jetzt hier weiter!',
   formen: {
