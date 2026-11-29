@@ -16,8 +16,8 @@ const OBJECTS = ['krone', 'edelstein', 'hufeisen', 'brunnen'];
 const GROUPS = [ANIMALS, PLANTS, OBJECTS];
 const ALL = GROUPS.flat();
 const COLOR_IDS = ['rot', 'blau', 'gelb', 'gruen', 'lila'];
-// Bildfolgen, die schon Dreijährige sicher ordnen
-const EASY_SEQ = ['ei', 'blume', 'schneemann', 'turm', 'apfel', 'geschenk', 'malen', 'regen'];
+// Bildfolgen, die schon Dreijährige sicher ordnen (die Raupe ist erst ab Stufe 3 dabei)
+const EASY_SEQ = ['ei', 'blume', 'schneemann', 'apfel', 'geschenk', 'malen', 'kuchen', 'banane', 'frosch'];
 
 // Wie viele Aufgaben eine Runde hat (Memory und Sortieren dauern länger).
 const COUNT = { farben: 4, schatten: 4, memory: 3 };

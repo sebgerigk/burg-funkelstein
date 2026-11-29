@@ -377,7 +377,7 @@ Der Zauberwald ist offen (keine Baustelle mehr) mit sieben Stationen: Farben sor
 - **Kürzere Runden**, wo eine Aufgabe länger dauert: Memory 3 Aufgaben, Farben und Schatten je 4, sonst 5.
 - **Memory ohne „falsch":** Passen zwei Karten nicht, drehen sie sich nach einer Sekunde einfach wieder um. Nach vielen Versuchen leuchtet ein passendes Paar.
 - **Fahnen mit Zeichen:** Jede Wimpelfarbe hat zusätzlich ein eigenes Zeichen (Herz, Stern, Kreis, Blume, Mond), damit das Muster auch bei Farbschwäche erkennbar ist.
-- **Bildfolgen:** nur eindeutige Abläufe – Ei → Küken, Samen → Blume, Apfel → Kerngehäuse, Schneemann bauen, Turm bauen, Eis essen. (Eine abbrennende Kerze war zu mehrdeutig.)
+- **Bildfolgen:** nur Abläufe, die sich nicht umkehren lassen (siehe Abschnitt 15).
 - **Bilder** für Memory, Schatten und „Was passt nicht?" sind die Tiere, Pflanzen und Dinge aus der eigenen Burg – das Kind kennt sie schon.
 - **Sprache:** 16 neue Sätze. Bis sie auf dem Mac erzeugt sind (`python3 tools/gen-audio.py`, die Stimme Anna ist gespeichert), spricht für diese Sätze die Sprachausgabe des iPads.
 
@@ -440,3 +440,24 @@ Bewertet wird die Form (`js/games/drawing.js`): Die Vorlage muss fast ganz getro
 Geprüft mit `node tools/drawcheck.mjs` (läuft mit `tools/check.mjs`): sorgfältig Gemaltes gilt zu 100 %, mit Zittern (bis ca. 3 mm) zu 96–100 %; halb Gemaltes und Gekritzel gelten nie; von allen Buchstaben- und Formpaaren einer Stufe gelten nur zwei sehr ähnliche als verwechselbar (N statt M auf Stufe 3, Q statt D auf Stufe 4). Zusätzlich im Browser geprüft: Kritzeln und halbe Buchstaben werden abgelehnt, ein zittrig, aber sorgfältig gemalter Buchstabe angenommen.
 
 **Stimme:** Alle Sätze werden mit Anna in normalem Tempo neu erzeugt (das verlangsamte Tempo klang unnatürlich). `node tools/check.mjs --release` schlägt fehl, solange ein Satz keinen Clip hat – vorher wird nichts auf `main` veröffentlicht. So gibt es nie wieder zwei Stimmen.
+
+---
+
+## 15. Bildfolgen kritisch geprüft (29.11.2026)
+
+Rückmeldung: Manche Vorher-nachher-Bilder ergaben keinen Sinn. Bei der Durchsicht jeder einzelnen Folge zeigte sich: Einige ließen sich genauso gut rückwärts lesen, es gab also keine eindeutig richtige Reihenfolge.
+
+**Regel:** Nur Abläufe, die sich nicht umkehren lassen – was geschlüpft, gewachsen, gegessen, geschält oder aufgerissen ist, wird nicht wieder wie vorher.
+
+| Folge | Befund | Jetzt |
+|---|---|---|
+| Eis (zwei Kugeln → eine → Waffel) | rückwärts genauso sinnvoll (Eisdiele) | ersetzt durch **Kuchen** (ganz → zwei Stücke weg → ein Stück und Krümel) |
+| Regen → Regenbogen | Reihenfolge unklar; mit zwei Bildern gar keine richtige Antwort | ersetzt durch **Banane** (ganz → halb geschält → nur Schale) |
+| Turm aus Klötzen | Abbauen genauso sinnvoll | ersetzt durch **Frosch** (Laich → Kaulquappe → Frosch) |
+| Geschenk (Deckel ab) | rückwärts = einpacken | Papier wird **aufgerissen**, Schnipsel und Schleife liegen am Boden |
+| Apfel | Biss nur ein Strich, Kerngehäuse nicht erkennbar | großer Biss mit Fruchtfleisch, echtes Kerngehäuse mit Kernen |
+| Malen | roter Stift, gelbes Bild; halbes Bild nicht als Sonne erkennbar | gelber Stift, halbe Sonne mit Strahlen, Stift noch am Strich |
+| Blume | Samen sah aus wie ein Stein | Samenkorn mit Pfeil in die Erde |
+| Ei | – | Eierschalen liegen am Ende auf dem Boden |
+
+Unverändert: Raupe → Puppe → Schmetterling, Schneemann bauen. Je Stufe weiter 9–10 verschiedene Folgen (`tools/audit.mjs`).
