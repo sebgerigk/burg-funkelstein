@@ -29,15 +29,31 @@ export const GIFTS = [
   { id: 'kuerbis', cat: 'garten', the: 'der Kürbis', sound: 'boing', anim: 'hop' },
   { id: 'pilz', cat: 'garten', the: 'der Pilz', sound: 'boing', anim: 'hop' },
   { id: 'brunnen', cat: 'garten', the: 'der Brunnen', sound: 'splash', anim: 'wiggle' },
+  // Zum Verkleiden, für Fips, Tag und Nacht
+  { id: 'umhang', cat: 'verkleiden', the: 'der rote Umhang', sound: 'flap', anim: 'flutter' },
+  { id: 'schild', cat: 'verkleiden', the: 'das Schild', sound: 'chime', anim: 'wiggle' },
+  { id: 'ball', cat: 'fips', the: 'der Ball für Fips', sound: 'boing', anim: 'hop' },
+  { id: 'kissen', cat: 'fips', the: 'das Kissen für Fips', sound: 'pop', anim: 'wiggle' },
+  { id: 'sterne', cat: 'himmel', the: 'der Sternenhimmel', sound: 'chime', anim: 'spin', night: true },
+  { id: 'laterne', cat: 'himmel', the: 'die Laterne', sound: 'sparkle', anim: 'swing' },
+  { id: 'schaukel', cat: 'garten', the: 'die Schaukel', sound: 'whoosh', anim: 'swing' },
   // Erster Besuch eines Ortes
   { id: 'krone', cat: 'besonders', the: 'die goldene Krone', sound: 'sparkle', anim: 'spin', first: 'zahl' },
-  { id: 'feder', cat: 'besonders', the: 'die Schreibfeder', sound: 'sparkle', anim: 'flutter', first: 'schreib' },
+  { id: 'feder', cat: 'besonders', the: 'die Feder', sound: 'sparkle', anim: 'flutter', first: 'schreib' },
   { id: 'fee', cat: 'besonders', the: 'die kleine Fee', sound: 'sparkle', anim: 'hop', first: 'wald' },
+  { id: 'harfe', cat: 'besonders', the: 'die goldene Harfe', sound: 'chime', anim: 'wiggle', first: 'musik' },
 ];
 
 export const giftById = id => GIFTS.find(g => g.id === id);
 
-/** Ersatz, wenn alles gesammelt ist: ein Edelstein für die Schatztruhe der Burg. */
+/** Burgfeste: Wenn so viele Geschenke in der Burg sind, wird gefeiert. */
+export const FEASTS = [8, 16, 24, 32];
+/** Steht ein Burgfest an? (n-tes Fest noch nicht gefeiert und genug Geschenke da) */
+export const feastDue = (ownedCount, feasts) => feasts < FEASTS.length && ownedCount >= FEASTS[feasts];
+/** Bald ein Fest? (noch höchstens zwei Geschenke bis zum nächsten) */
+export const feastSoon = (ownedCount, feasts) => feasts < FEASTS.length && FEASTS[feasts] - ownedCount <= 2 && FEASTS[feasts] > ownedCount;
+
+/** Ersatz, wenn alles gesammelt ist: ein Edelstein für die Kiste vor der Burg. */
 export const GEM = { id: 'edelstein', cat: 'edelstein', the: 'ein Edelstein' };
 
 /**

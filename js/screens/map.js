@@ -3,10 +3,10 @@
 import { register, go } from '../engine/router.js';
 import { getState, settings } from '../engine/storage.js';
 import { sfx, preload } from '../engine/audio.js';
-import { shake, wait, withTimeout } from '../engine/util.js';
+import { wait, withTimeout } from '../engine/util.js';
 import { PLACES } from '../content/places.js';
 import { T } from '../content/texts.js';
-import { sky, hills, castle, writeTower, treasury, musicGarden, magicForest, scaffold, road, tuft, flower } from '../art/world.js';
+import { sky, hills, castle, writeTower, treasury, musicGarden, magicForest, road, tuft, flower } from '../art/world.js';
 import { figureSvg } from '../art/figure.js';
 import { createFips } from '../art/fips.js';
 import { openGate } from './gate.js';
@@ -26,7 +26,13 @@ let greeted = false;
 register('map', el => {
   const st = getState();
   const shown = settings().places;
-  const ids = ['schreib', 'zahl', 'musik', 'wald'].filter(id => shown[id]);
+  // Orte, die noch nicht fertig sind, sieht das Kind gar nicht erst.
+  const ids = ['schreib', 'zahl', 'musik', 'wald'].filter(id => shown[id] && PLACES[id].built);
+  // Vorschlag: ein wehendes Fähnchen über dem Ort, an dem zuletzt am wenigsten gespielt wurde
+  // (oder an dem eine Station noch einmal geübt werden soll).
+  const playedIn = id => Object.keys(st.played).filter(k => k.startsWith(id + '-')).reduce((a, k) => a + st.played[k], 0);
+  const practiceIn = id => Object.keys(st.practice || {}).some(k => k.startsWith(id + '-'));
+  const suggest = ids.length ? (ids.find(practiceIn) || ids.reduce((b, id) => (playedIn(id) < playedIn(b) ? id : b), ids[0])) : null;
   const spot = id => SPOTS[id];
   const fig = (x, y) => `translate(${x - 33}px, ${y - 108}px)`;
 
@@ -41,7 +47,8 @@ register('map', el => {
         const built = id === 'castle' || PLACES[id].built;
         return `<g class="map-place ${built ? '' : 'building'}" data-id="${id}">
           <rect class="hit" x="${s.hit[0]}" y="${s.hit[1]}" width="${s.hit[2]}" height="${s.hit[3]}" fill="transparent"/>
-          <g transform="translate(${s.at[0]} ${s.at[1]}) scale(${s.scale})">${s.art()}${built ? '' : `<g transform="translate(${id === 'wald' ? 10 : 0} 0)">${scaffold()}</g>`}</g>
+          <g transform="translate(${s.at[0]} ${s.at[1]}) scale(${s.scale})">${s.art()}</g>
+          ${id === suggest ? `<g class="map-flag" transform="translate(${s.hit[0] + s.hit[2] / 2} ${s.hit[1] + 10})"><g class="map-flag-cloth"><path d="M0 0 V-80" stroke="#3d2b4a" stroke-width="6" stroke-linecap="round"/><path d="M2 -78 Q30 -90 58 -74 Q30 -62 2 -50Z" fill="#ffd23f" stroke="#3d2b4a" stroke-width="5" stroke-linejoin="round"/></g></g>` : ''}
         </g>`;
       }).join('')}
       <g class="map-figure" style="transform:${fig(spot(lastSpot).door.x, spot(lastSpot).door.y + 40)}">
@@ -50,7 +57,7 @@ register('map', el => {
     </svg>
     <button class="round-btn small parents" aria-label="Eltern">${ICON.gear}</button>`;
 
-  preload([T.map, T.map_again, T.baustelle, T.castle_go, ...ids.map(id => PLACES[id].say), ...ids.map(id => PLACES[id].welcome), T.place_again, T.castle]);
+  preload([T.map, T.map_again, T.castle_go, ...ids.map(id => PLACES[id].say), ...ids.map(id => PLACES[id].welcome), T.place_again, T.castle]);
   const fips = createFips({ autoHide: true });
   el.appendChild(fips.el);
   fips.say(greeted ? T.map_again : T.map);
@@ -62,12 +69,6 @@ register('map', el => {
     const g = e.target.closest('.map-place');
     if (!g || moving) return;
     const id = g.dataset.id;
-    if (id !== 'castle' && !PLACES[id].built) {
-      sfx('hammer');
-      shake(g);
-      fips.say(T.baustelle);
-      return;
-    }
     // Die Figur läuft hin, dann geht es los.
     moving = true;
     sfx('whoosh');

@@ -162,23 +162,46 @@ svg { display: block; }
 .steps i:nth-child(even) { margin-left: 1.6vmin; rotate: 12deg; }
 
 /* ---------- Runde ---------- */
-.screen-round .bubble { display: none; }
+/* Kinder lesen noch nicht: Sprechblasen gibt es nirgends im Kinderbereich (der Text bleibt für Vorlese-Hilfen im DOM). */
+.bubble { display: none !important; }
 .round-top {
   position: absolute; top: 0; left: 0; right: 0; height: var(--top); z-index: 6; display: flex; align-items: center; gap: 3vmin;
   padding: 1.6vmin 3vmin; padding-top: calc(1.6vmin + env(safe-area-inset-top));
 }
-.trail { position: relative; flex: 1; height: 100%; margin: 0 6vmin 0 3vmin; }
-.trail-road { position: absolute; left: 0; right: 0; top: 62%; height: 1.6vmin; border-radius: 1vmin; background: #e8cf93; border: .35vmin solid var(--ink); }
-.trail-flag { position: absolute; top: 4%; width: 3.6vmin; translate: -30% 0; opacity: .45; transition: opacity .3s, transform .3s; }
-.trail-flag.reached { opacity: 1; transform: scale(1.15); }
-.trail-chest { position: absolute; right: -6vmin; top: 6%; width: 8vmin; }
-.trail-pony { position: absolute; top: 10%; width: 8vmin; translate: -50% 0; transition: left .6s cubic-bezier(.4, .1, .3, 1); z-index: 2; }
+/* Der Weg beginnt weit rechts vom Zurück-Knopf, damit ein Tipp aufs Pony nie die Runde beendet. */
+.trail { position: relative; flex: 1; height: 100%; margin: 0 8vmin 0 16vmin; }
+.trail-road { position: absolute; left: -2vmin; right: 0; top: 60%; height: 2.6vmin; border-radius: 1.4vmin; background: #e8cf93; border: .45vmin solid var(--ink); box-shadow: inset 0 .5vmin 0 #f6e2ad; }
+.trail-flag { position: absolute; top: 0; width: 4.4vmin; translate: -30% 0; opacity: .8; filter: saturate(.55); transition: opacity .3s, transform .3s, filter .3s; }
+.trail-flag.reached { opacity: 1; filter: none; transform: scale(1.2); }
+.trail-chest { position: absolute; right: -7vmin; top: 4%; width: 8.6vmin; }
+.trail-pony { position: absolute; top: 4%; width: 9vmin; translate: -50% 0; transition: left .6s cubic-bezier(.4, .1, .3, 1); z-index: 2; }
+.trail-pony svg { width: 100%; height: auto; }
+.trail-pony.pony-hop { animation: hop .45s ease 2; }
+/* Zurück: gedrückt halten, ein Ring füllt sich */
+.round-btn.hold { position: relative; }
+.hold-ring { position: absolute; inset: -1.1vmin; width: calc(100% + 2.2vmin); height: calc(100% + 2.2vmin); rotate: -90deg; pointer-events: none; }
+.hold-ring circle { fill: none; stroke: var(--gold); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 113.1; stroke-dashoffset: 113.1; }
+.holding .hold-ring circle { stroke-dashoffset: 0; transition: stroke-dashoffset 1.5s linear; }
+/* Die Zeige-Hand: Fingerspitze liegt genau auf dem Ziel */
+.hand { position: absolute; z-index: 40; width: clamp(56px, 10vmin, 96px); translate: -30% -4%; pointer-events: none; filter: drop-shadow(0 .8vmin .4vmin rgba(61, 43, 74, .3)); opacity: 0; transition: opacity .2s; }
+.hand:not([hidden]) { opacity: 1; }
+.hand svg { width: 100%; height: auto; }
+.hand.tapping { animation: handTap 1s ease-in-out infinite; }
+.hand.press svg { transform: scale(.88) translateY(4%); transition: transform .15s; }
+@keyframes handTap { 0%, 100% { transform: translateY(-2.4vmin); } 45%, 60% { transform: translateY(0) scale(.92); } }
+/* Solange Fips erklärt: Antippen wird nicht gewertet, das Ding wackelt nur kurz */
+.nudge { animation: nudge .35s ease; }
+@keyframes nudge { 30% { rotate: -4deg; } 70% { rotate: 4deg; } }
+.task.wake { animation: wake .45s ease; }
+@keyframes wake { 50% { transform: scale(1.025); } }
+.round-btn.suggest { background: var(--green); color: #fff; animation: pulseBtn 1.6s ease-in-out infinite; box-shadow: 0 0 0 1vmin rgba(255, 210, 63, .8), 0 .7vmin 0 var(--ink); }
+.blink-once { animation: okPop .6s; }
 .task-area { position: absolute; top: calc(var(--top) + 1vmin); bottom: 2vmin; left: 20vmin; right: 2vmin; display: grid; place-items: center; }
 .task { display: grid; place-items: center; animation: taskIn .35s ease; }
 .task-area.calm { pointer-events: none; opacity: .75; transition: opacity .2s; }
 
 /* Hilfe: die richtige Antwort leuchtet und hüpft. Bereits Versuchtes wird etwas blasser. */
-.glow { animation: glowPulse .8s ease-in-out infinite alternate !important; filter: drop-shadow(0 0 1.4vmin #ffd23f) drop-shadow(0 0 .5vmin #fff); }
+.glow { animation: glowPulse .8s ease-in-out infinite alternate !important; filter: drop-shadow(0 0 1.2vmin #ffb400) drop-shadow(0 0 .6vmin #ffd23f) drop-shadow(0 0 .3vmin #fff); outline: .7vmin solid rgba(255, 196, 0, .9); outline-offset: .6vmin; border-radius: 2vmin; }
 .tried { opacity: .6; }
 .solved .tried { opacity: .35; }
 
@@ -194,7 +217,7 @@ svg { display: block; }
   place-items: center; background: var(--gold); border: .4vmin solid var(--ink); font-weight: 900; font-size: 2.8vmin;
 }
 .counted .badge { display: grid; animation: pop .3s both; }
-.choices { display: flex; gap: 4vmin; justify-content: center; }
+.choices { display: flex; gap: 5.2vmin; justify-content: center; }   /* mindestens etwa 40 px zwischen zwei Zielen */
 .choices:not([hidden]) { animation: pop .35s both; }
 .card {
   padding: 2vmin 2.4vmin; border-radius: 3vmin; background: var(--paper), linear-gradient(#fffdf7, var(--cream)); border: .55vmin solid var(--ink);
@@ -205,14 +228,14 @@ svg { display: block; }
 .slot { width: 5.4vmin; height: 5.4vmin; border-radius: 50%; background: #7a4a28; box-shadow: inset 0 .5vmin 0 rgba(0, 0, 0, .25); display: grid; place-items: center; }
 .slot .thing { width: 88%; height: 88%; pointer-events: none; }   /* fliegt hinein, ohne Antippen zu verdecken */
 /* Drei Karten nebeneinander: kleinere Mulden, damit alles passt */
-.choices.n3 { gap: 3vmin; }
+.choices.n3 { gap: 5.2vmin; }
 .choices.n3 .card { padding: 1.6vmin 1.8vmin; }
 .choices.n3 .slot { width: 4.3vmin; height: 4.3vmin; }
 .choices.n3 .frame { gap: .6vmin; }
 
 /* In die Schatulle */
 .pack-wrap { display: flex; align-items: center; gap: 5vmin; }
-.pile { position: relative; width: 44vmin; height: 44vmin; }
+.pile { position: relative; width: 50vmin; height: 48vmin; }
 .pile .item { touch-action: none; }
 .item.placed { pointer-events: none; }
 .item.dragging { z-index: 5; transform: scale(1.15); transition: none; }
@@ -536,6 +559,159 @@ svg { display: block; }
 }
 @keyframes rotPad { 0%, 30% { transform: none; } 60%, 100% { transform: rotate(-90deg); } }
 
+/* ---------- Überarbeitung nach dem QA-Panel ---------- */
+.station.tiny { width: clamp(100px, 16.5vmin, 160px); height: clamp(100px, 16.5vmin, 160px); }
+.map-flag-cloth { transform-box: fill-box; transform-origin: 0% 100%; animation: flagWave 1.8s ease-in-out infinite; }
+@keyframes flagWave { 50% { transform: skewY(-6deg) scaleX(.94); } }
+.figure-pick { width: min(17vmin, 16vw); padding: 1.6vmin 1.6vmin .8vmin; }
+.figures { left: 20vmin; }
+
+/* Fips zeigt beim Mitzählen auf jedes Ding */
+.help-count { filter: drop-shadow(0 0 1.2vmin #ffd23f) drop-shadow(0 0 .4vmin #fff) !important; transform: scale(1.18); transition: transform .15s; }
+.stair.help-count { transform: none; }
+.stair.help-count .num-card { fill: #fff6a8; }
+.counted .badge:empty { min-width: 3vmin; width: 3vmin; height: 3vmin; }
+.choices.digits .card, .choices:has(.digit) .card { min-width: 20vmin; min-height: 20vmin; display: grid; place-items: center; }
+
+/* Alle Antwort-Kisten gleich groß, die Dinge darin größer */
+.choices.s5 .slot { width: 6vmin; height: 6vmin; }
+.choices.s10 .slot { width: 5vmin; height: 5vmin; }
+.choices.n3.s5 .slot { width: 5.6vmin; height: 5.6vmin; }
+.choices.n3.s10 .slot { width: 4.8vmin; height: 4.8vmin; }
+.frame-pair { display: inline-flex; gap: 1vmin; }
+
+/* In die Kiste: eine offene Holzkiste mit Fächern; der grüne Knopf zeigt eine Kiste mit Deckel */
+.box .crate { padding: 1.2vmin; border-radius: 1.4vmin; border: .55vmin solid var(--ink); background: repeating-linear-gradient(90deg, #c98b4f 0 7vmin, #b5763c 7vmin 7.5vmin); box-shadow: 0 .9vmin 0 rgba(61, 43, 74, .3); }
+.box .crate .frame { background: #8a5428; border-color: #6b3f1d; }
+.box .crate .slot { border-radius: 1.2vmin; background: #e6b47a; box-shadow: inset 0 .6vmin 0 rgba(0, 0, 0, .18); }
+.box .check { width: clamp(72px, 12vmin, 110px); height: clamp(72px, 12vmin, 110px); }
+.box-icon { width: 1.5em; height: 1.5em; }
+
+/* Wo sind mehr? Die Dinge liegen IM Korb, vorn verdeckt der Korbrand die untere Reihe ein Stück. */
+.side { width: 36vmin; height: 44vmin; }
+.side .apples { top: auto; bottom: 12vmin; height: 24vmin; left: 7%; right: 7%; z-index: 2; }
+.side .basket-svg { left: 3%; width: 94%; bottom: 11vmin; height: 6vmin; z-index: 1; }
+.side .basket-front { position: absolute; left: 0; bottom: 0; width: 100%; height: 16vmin; z-index: 3; }
+.side .ordered { top: 4vmin; z-index: 4; }
+.side.equal { width: 20vmin; height: 18vmin; margin-bottom: 13vmin; padding: 1.4vmin; }
+.side.equal .seesaw { width: 100%; height: auto; }
+.side.equal.intro { animation: glowPulse .8s ease-in-out infinite alternate; box-shadow: 0 0 0 1vmin rgba(255, 210, 63, .9), 0 .9vmin 0 rgba(61, 43, 74, .3); }
+
+/* Das Tuch deckt zu (Einer kommt dazu, Auf einen Blick Stufe 4) */
+.show-amount.dazu, .die-holder { position: relative; }
+.cloth { position: absolute; inset: -1.4vmin; pointer-events: none; transform: translateY(-160%); opacity: 0; transition: transform .6s cubic-bezier(.3, 1.2, .5, 1), opacity .3s; z-index: 4; }
+.cloth svg { width: 100%; height: 100%; }
+.covered .cloth { transform: none; opacity: 1; }
+.die-holder .big-die { position: relative; }
+.mini.fingers { display: grid; place-items: center; }
+.mini.fingers svg { width: 100%; height: 100%; }
+
+/* Turmtreppe */
+.stairs-wrap { display: flex; flex-direction: column; align-items: center; gap: 3vmin; }
+.stairs-svg { width: min(84vmin, calc(100vw - 30vmin)); height: auto; overflow: visible; }
+.stair { transform-box: fill-box; transform-origin: 50% 100%; }
+.stairs.climb .stair { animation: okPop .5s both; animation-delay: calc(var(--k) * .12s); }
+
+/* Formen erkennen, Groß und klein */
+.shape-card { width: 22vmin; height: 22vmin; padding: 1.6vmin; }
+.choices.n4 .shape-card { width: 20vmin; height: 20vmin; }
+.shape-svg { width: 100%; height: 100%; }
+.size-wrap { display: flex; flex-direction: column; align-items: center; gap: 4vmin; }
+.size-row { display: flex; align-items: flex-end; gap: 5vmin; min-height: 28vmin; }
+.size-item { width: calc(26vmin * var(--s)); height: calc(26vmin * var(--s)); transition: opacity .3s, transform .1s; }
+.size-item .thing { width: 100%; height: 100%; filter: drop-shadow(0 .6vmin .3vmin rgba(61, 43, 74, .22)); }
+.size-item.placed { opacity: .2; pointer-events: none; }
+.size-line { display: flex; gap: 2vmin; align-items: flex-end; padding: 0 2vmin 1vmin; border-bottom: .7vmin solid var(--ink); min-height: 16vmin; }
+.size-slot { width: 15vmin; height: 15vmin; display: grid; place-items: end center; }
+.size-slot .size-item { width: calc(14vmin * var(--s)); height: calc(14vmin * var(--s)); pointer-events: none; animation: pop .3s both; }
+
+/* Schreibturm: große Vorlage vor dem freien Malen, Vorlage daneben größer */
+.draw-mode.g-hidden.g-preview .guide path { stroke: var(--c); stroke-width: 16; stroke-dasharray: none; opacity: .85; }
+.draw-mode.g-hidden .guide path { transition: opacity .6s; }
+.draw-model { width: 28vmin; animation: okPop .7s 1; }
+.draw-model svg path { stroke-width: 20; }
+.guided .guide path { stroke: #9067e0; }
+
+/* Zauberwald: zwei Reihen Steine mit genug Abstand; deckende Schattenfelder */
+.gem-rows { display: flex; flex-direction: column; align-items: center; gap: 3vmin; }
+.gem-rows .gem-row { gap: 5.5vmin; }
+.gem-row.word { gap: 4.5vmin; max-width: 96vmin; }
+.gem-row.word .gem { width: 13vmin; height: 13vmin; }
+.gem .thing { width: 100%; height: 100%; }
+.shadow-slot { background: var(--cream); border-style: dashed; }
+.memory { gap: 4vmin; }
+.memory.n8 .mem-card { width: 17vmin; height: 17vmin; }
+.memory.n12 .mem-card, .memory.n16 .mem-card { width: 14.5vmin; height: 14.5vmin; }
+.memory.n12, .memory.n16 { gap: 3vmin; }
+.odd-wrap.n5 .pic-card { width: 18vmin; height: 18vmin; }
+.garland.n8 .flag-slot, .garland.n9 .flag-slot, .garland.n10 .flag-slot, .garland.n11 .flag-slot { width: 8.4vmin; height: 12vmin; }
+.flag-slot.help-count { transform: translateY(-1.4vmin) scale(1.1); }
+.seq-steps { display: flex; gap: .8vmin; align-items: center; }
+.seq-steps b { width: 1.6vmin; height: 2.4vmin; border-radius: 50%; background: rgba(61, 43, 74, .35); }
+.seq-steps b:nth-child(2) { translate: 0 -1vmin; }
+.seq-slot { background: var(--cream); }
+
+/* Auf, unter, neben */
+.raum-wrap { display: flex; align-items: center; gap: 4vmin; }
+.raum-scene { position: relative; width: min(82vmin, calc(100vw - 52vmin)); aspect-ratio: 600 / 340; }
+.raum-art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.raum-zone { position: absolute; border-radius: 2vmin; display: grid; place-items: end center; }
+.raum-zone.z-auf { left: 26%; top: 10%; width: 38%; height: 34%; }
+.raum-zone.z-unter { left: 31%; top: 52%; width: 28%; height: 44%; }
+.raum-zone.z-neben { left: 1%; top: 46%; width: 22%; height: 50%; }
+.raum-zone.z-in { left: 74%; top: 46%; width: 24%; height: 50%; }
+.raum-in { display: grid; place-items: end center; padding-bottom: .4vmin; animation: pop .35s both; }
+.raum-in .thing { width: 9vmin; height: 9vmin; }
+.raum-start { width: 16vmin; display: grid; place-items: center; }
+.raum-thing { width: 13vmin; height: 13vmin; touch-action: none; }
+.raum-zone .raum-thing { width: 9vmin; height: 9vmin; }
+.raum-thing .thing { width: 100%; height: 100%; filter: drop-shadow(0 .6vmin .3vmin rgba(61, 43, 74, .22)); }
+
+/* Musikgarten */
+.syl-wrap { display: flex; flex-direction: column; align-items: center; gap: 2.4vmin; }
+.syl-pic { width: 26vmin; height: 26vmin; padding: 2vmin; }
+.syl-arcs { display: flex; gap: 1.4vmin; min-height: 5vmin; }
+.syl-arcs .arc { display: block; width: 8vmin; height: 4vmin; border: .8vmin solid var(--violet); border-top: 0; border-radius: 0 0 4vmin 4vmin; animation: pop .3s both; }
+.syl-arcs.done .arc { border-color: #2c8f4b; }
+.drum { width: 26vmin; }
+.drum svg { width: 100%; height: auto; }
+.drum.hit svg { animation: drumHit .25s; }
+@keyframes drumHit { 40% { transform: scale(.94, .9) translateY(.8vmin); } }
+.hear-wrap { display: flex; flex-direction: column; align-items: center; gap: 4vmin; }
+.hear-target { width: 22vmin; height: 22vmin; padding: 1.6vmin; box-shadow: 0 0 0 1vmin var(--gold), 0 .9vmin 0 rgba(61, 43, 74, .3); }
+.choices.n4 .pic-card { width: 19vmin; height: 19vmin; }
+.echo-wrap { display: flex; flex-direction: column; align-items: center; gap: 4vmin; }
+.bells { display: flex; gap: 5vmin; }
+.bell { width: 17vmin; }
+.bell svg { width: 100%; height: auto; transform-origin: 50% 8%; }
+.bell.ring svg { animation: wobble .55s ease; }
+.echo-dots { display: flex; gap: 1.6vmin; }
+.echo-dots i { width: 3vmin; height: 3vmin; border-radius: 50%; background: rgba(61, 43, 74, .2); border: .3vmin solid rgba(61, 43, 74, .4); }
+.echo-dots i.on { background: var(--gold); }
+
+/* Burg: Bilderwand, Nacht, Burgfest */
+.gallery { position: absolute; right: 2.4vmin; top: 13vmin; z-index: 5; display: grid; grid-template-columns: repeat(2, 12vmin); gap: 1.4vmin; }
+.gallery-pic { background: #fff; border: .5vmin solid #8a5530; border-radius: 1vmin; padding: .5vmin; box-shadow: 0 .6vmin 0 rgba(61, 43, 74, .3); }
+.gallery-pic svg { width: 100%; height: auto; }
+.castle-scene .night-sky { transition: opacity .8s; pointer-events: none; }
+.castle-scene.night .night-sky { opacity: .72; }
+.castle-scene.feast .gift .cloth { animation: flag .18s ease-in-out 14 alternate; }
+
+/* Alterskarte beim ersten Start */
+.age-gate .gate-card { width: min(92vw, 480px); }
+.age-pick { display: flex; gap: 12px; justify-content: center; margin: 10px 0 12px; flex-wrap: wrap; }
+.age-pick .btn { font-size: 22px; padding: .5em 1em; }
+.age-hint { font-size: 14px; color: #5a4a6a; line-height: 1.4; }
+
 @media (prefers-reduced-motion: reduce) {
   .cloud-a, .cloud-b, .logo-row span, .fips-btn, .title-fips, .fig-bob, .gift .cloth, .twinkle, .notes, .sun-rays, .flame, .firefly, .twinkle-slow { animation: none; }
+  /* Endlos-Schleifen nur einmal, Konfetti steht still, kein Wackeln, kein Hineinzoomen */
+  .screen-title .start, .go-on, .round-btn.suggest, .station.next, .map-flag, .steps i { animation-iteration-count: 1 !important; }
+  .glow { animation: none !important; }
+  .hand.tapping { animation: none; }
+  .confetti i { animation: none; top: auto; bottom: calc(var(--y, 50) * 1%); opacity: .9; }
+  .shake, .item.shake, .station.shake, .apple.shake, .nudge { animation: none !important; }
+  .screen, .task, .task.wake { animation: none; }
 }
+/* Während eine Aufgabe auf das Kind wartet, steht der Hintergrund still */
+.screen-round .room * { animation-play-state: paused !important; }

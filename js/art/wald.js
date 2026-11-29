@@ -3,21 +3,41 @@
 import { INK } from '../engine/util.js';
 import { giftArt } from './castle.js';
 import { thingG } from './things.js';
+import { PICS } from './pics.js';
+import { fipsSvg } from './fips.js';
 
 const S = `stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
 const box = (body, cls = '') => `<svg class="${cls}" viewBox="0 0 120 120" aria-hidden="true"><g ${S}>${body}</g></svg>`;
 
 export const COLORS = {
   rot: '#e8504f', blau: '#4aa3ff', gelb: '#ffd23f', gruen: '#5cc96b', lila: '#b98cff',
+  orange: '#ff9f43', rosa: '#ffa8d0', braun: '#a8683a', weiss: '#ffffff', schwarz: '#4a4458',
 };
 
 /* ---------- Bilder aus der Burg ---------- */
 
-const THINGS = ['edelstein', 'hufeisen', 'apfel'];
+const THINGS = ['edelstein', 'hufeisen', 'apfel', 'krone'];
+const SAME = { uhu: 'eule' };
 /** Ein Bild (Tier, Pflanze, Ding). Den Ausschnitt setzt fitThumbs() aus screens/castle.js. */
 export function picSvg(id) {
+  id = SAME[id] || id;
+  if (id === 'drache') return fipsSvg().replace('class="fips-svg"', 'class="gift-thumb pic"');
   if (THINGS.includes(id)) return `<svg class="gift-thumb pic" viewBox="0 0 100 100" aria-hidden="true">${thingG(id, 50, 50, 1, '#4aa3ff')}</svg>`;
+  if (PICS[id]) return `<svg class="gift-thumb pic" viewBox="0 0 100 100" aria-hidden="true"><g ${S}>${PICS[id]()}</g></svg>`;
   return `<svg class="gift-thumb pic" viewBox="0 0 100 100" aria-hidden="true"><g ${S}>${giftArt(id)}</g></svg>`;
+}
+
+/* ---------- Edelsteine mit Zeichen (Farben sortieren) ---------- */
+// Jede Farbe hat ihr eigenes Zeichen auf dem Stein – so geht es auch bei Farbschwäche.
+export const COLOR_MARK = { rot: 'herz', blau: 'stern', gelb: 'kreis', gruen: 'blume', lila: 'mond' };
+/** Edelstein (kantig) oder Perle (rund) in einer Farbe, mit Zeichen. */
+export function gemSvg(color, { mark = true, round = false } = {}) {
+  const c = COLORS[color];
+  const body = round
+    ? `<circle cx="50" cy="52" r="38" fill="${c}"/><path d="M30 36 Q36 26 46 24" fill="none" stroke="#fff" stroke-width="6" opacity=".7"/>`
+    : `<path d="M30 18 H70 L90 42 L50 90 L10 42Z" fill="${c}"/><path d="M10 42 H90 M30 18 L40 42 L50 90 L60 42 L70 18" fill="none" stroke-width="3.5"/>`;
+  const sym = mark && COLOR_MARK[color] ? EMBLEM[COLOR_MARK[color]]('#fff', 50, round ? 54 : 44, 12) : '';
+  return `<svg class="thing" viewBox="0 0 100 100" aria-hidden="true"><g ${S}>${body}${sym}</g></svg>`;
 }
 
 /* ---------- Wappenschilde ---------- */
@@ -68,22 +88,6 @@ export const cardBack = () => box(`<rect x="6" y="6" width="108" height="108" rx
 
 const ground = '<path d="M8 104 H112" stroke-width="5"/>';
 
-// Kuchen von oben: Teller, Zuckerguss, Kirschen; Stücke von je 60°
-const KC = { x: 60, y: 62, r: 40 };
-const pt = (a, r = KC.r) => `${(KC.x + Math.cos(a * Math.PI / 180) * r).toFixed(1)} ${(KC.y + Math.sin(a * Math.PI / 180) * r).toFixed(1)}`;
-const slices = (from, n) => {
-  const to = from + n * 60;
-  const body = n === 6 ? `<circle cx="${KC.x}" cy="${KC.y}" r="${KC.r}" fill="#ff9db0"/>`
-    : `<path d="M${KC.x} ${KC.y} L${pt(from)} A${KC.r} ${KC.r} 0 ${n * 60 > 180 ? 1 : 0} 1 ${pt(to)}Z" fill="#ff9db0"/>`;
-  let cuts = '', cherries = '';
-  for (let k = 0; k < n; k++) {
-    const a = from + k * 60;
-    if (k || n === 6) cuts += `<path d="M${KC.x} ${KC.y} L${pt(a)}" stroke="#e8739a" stroke-width="2.5"/>`;
-    cherries += `<circle cx="${pt(a + 30, 27).split(' ')[0]}" cy="${pt(a + 30, 27).split(' ')[1]}" r="5" fill="#e8504f" stroke-width="2.5"/>`;
-  }
-  return body + cuts + cherries;
-};
-const plate = `<circle cx="${KC.x}" cy="${KC.y}" r="52" fill="#eef2f6"/>`;
 const crumbs = pts => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6" fill="#f6d28b" stroke-width="1.5"/>`).join('');
 
 // Apfel
@@ -99,13 +103,17 @@ const rays = (n, len = 9) => Array.from({ length: n }, (_, k) => {
   return `<path d="M${(58 + Math.cos(a) * 28).toFixed(0)} ${(54 + Math.sin(a) * 28).toFixed(0)} L${(58 + Math.cos(a) * (28 + len)).toFixed(0)} ${(54 + Math.sin(a) * (28 + len)).toFixed(0)}" stroke="#f0b92a" stroke-width="6"/>`;
 }).join('');
 
-// Geschenk: Papier mit Punkten; aufgerissenes Papier geht nicht wieder heil
+// Geschenk: Papier mit Punkten; was ausgepackt ist, ist ausgepackt
 const dots = (x0, y0, w, h) => { let d = ''; for (let y = y0 + 8; y < y0 + h - 4; y += 14) for (let x = x0 + 8 + ((y - y0) % 28 ? 7 : 0); x < x0 + w - 4; x += 14) d += `<circle cx="${x}" cy="${y}" r="2.6" fill="#fff" stroke="none"/>`; return d; };
 const bow = (x, y) => `<path d="M${x} ${y} Q${x - 20} ${y - 18} ${x - 16} ${y - 4} Q${x - 12} ${y + 4} ${x} ${y} Q${x + 12} ${y + 4} ${x + 16} ${y - 4} Q${x + 20} ${y - 18} ${x} ${y}Z" fill="#ffd23f"/>`;
-const scraps = `<path d="M10 112 L18 104 L24 110 L30 102 L34 112Z" fill="#4aa3ff"/><path d="M84 112 L90 103 L96 109 L104 101 L108 112Z" fill="#4aa3ff"/>`;
-const carton = '<rect x="24" y="54" width="72" height="52" rx="2" fill="#c98b4f"/>';
 const teddy = `<circle cx="60" cy="48" r="17" fill="#a8683a"/><circle cx="46" cy="34" r="7" fill="#a8683a"/><circle cx="74" cy="34" r="7" fill="#a8683a"/>
   <circle cx="54" cy="45" r="2.5" fill="${INK}" stroke="none"/><circle cx="66" cy="45" r="2.5" fill="${INK}" stroke="none"/><ellipse cx="60" cy="53" rx="5" ry="4" fill="#e8c493" stroke-width="2.5"/>`;
+
+// Schneeflocken, Flamme, Kuchen von der Seite
+const flakes = [[18, 20], [40, 12], [86, 30], [104, 14], [14, 52], [100, 56]].map(([x, y]) => `<path d="M${x - 5} ${y} H${x + 5} M${x} ${y - 5} V${y + 5}" stroke="#9ad3f5" stroke-width="3"/>`).join('');
+const flame = (x, y) => `<path d="M${x} ${y} Q${x + 9} ${y + 10} ${x} ${y + 16} Q${x - 9} ${y + 10} ${x} ${y}Z" fill="#ffb02e" stroke-width="3"/>`;
+const cakePlate = '<ellipse cx="60" cy="102" rx="54" ry="8" fill="#eef2f6"/>';
+const cakeTop = (x0, x1) => `<path d="M${x0 - 2} 60 Q${x0 + 8} 50 ${x0 + 16} 60 Q${x0 + 24} 50 ${(x0 + x1) / 2} 60 Q${x1 - 24} 50 ${x1 - 16} 60 Q${x1 - 8} 50 ${x1 + 2} 60 V56 Q${x1} 48 ${(x0 + x1) / 2} 48 Q${x0} 48 ${x0 - 2} 56Z" fill="#fff"/>`;
 
 // Banane: geschält bleibt geschält
 const pond = '<ellipse cx="60" cy="70" rx="54" ry="40" fill="#bfe8ff" stroke="#7cc3e8"/>';
@@ -121,10 +129,11 @@ const SEQ_ART = {
      <path d="M14 104 L22 92 L30 104Z M92 104 L100 94 L108 104Z" fill="#fff4dc" stroke-width="3.5"/>${ground}`,
   ],
   blume: [
-    // Ein Samenkorn wird in die Erde gesteckt
+    // Eine Hand steckt ein Samenkorn in die Erde
     `<path d="M8 86 H112 V112 H8Z" fill="#a8683a"/><ellipse cx="60" cy="88" rx="14" ry="5" fill="#6b4630"/>
-     <g transform="rotate(25 60 70)"><ellipse cx="60" cy="70" rx="9" ry="14" fill="#f2d49b"/><path d="M60 58 V82" stroke-width="2.5"/></g>
-     <path d="M60 40 V52 M54 46 L60 52 L66 46" fill="none" stroke-width="3.5"/>`,
+     <ellipse cx="60" cy="78" rx="6" ry="9" fill="#f2d49b"/>
+     <path d="M72 30 Q86 26 92 40 L96 64 Q96 74 86 74 L70 74 Q62 72 64 64 L66 58 Q58 58 58 50 Q58 42 68 42Z" fill="${'#ffd3a8'}"/>
+     <path d="M66 58 Q64 66 60 70" fill="none" stroke-width="4"/>`,
     `<path d="M8 86 H112 V112 H8Z" fill="#a8683a"/><path d="M60 86 V60" stroke="#49a845" stroke-width="6"/><path d="M60 66 Q44 52 36 62 Q46 74 60 68Z M60 62 Q76 48 84 58 Q74 70 60 64Z" fill="#5cc96b" stroke-width="3.5"/>`,
     `<path d="M8 86 H112 V112 H8Z" fill="#a8683a"/><path d="M60 86 V40" stroke="#49a845" stroke-width="6"/><path d="M60 70 Q44 58 38 66 Q48 78 60 74Z" fill="#5cc96b" stroke-width="3.5"/>
      ${EMBLEM.blume('#ff6b8b', 60, 32, 26)}`,
@@ -141,13 +150,22 @@ const SEQ_ART = {
      <ellipse cx="56" cy="58" rx="3" ry="5" fill="#6b4630" stroke="none"/><ellipse cx="64" cy="64" rx="3" ry="5" fill="#6b4630" stroke="none"/>
      <path d="M60 26 Q60 16 66 8" fill="none"/>`,
   ],
+  // Schneemann: steht im Schnee -> schmilzt in der Sonne -> nur noch Hut, Möhre und eine Pfütze
   schneemann: [
-    `<circle cx="60" cy="80" r="24" fill="#fff"/><path d="M14 104 Q24 96 36 104" fill="none" stroke="#9ad3f5" stroke-width="5"/>${ground}`,
-    `<circle cx="60" cy="80" r="24" fill="#fff"/><circle cx="60" cy="44" r="17" fill="#fff"/>${ground}`,
-    `<circle cx="60" cy="80" r="24" fill="#fff"/><circle cx="60" cy="48" r="16" fill="#fff"/><circle cx="60" cy="22" r="12" fill="#fff"/>
-     <rect x="48" y="2" width="24" height="12" fill="${INK}"/><path d="M42 14 H78" stroke-width="5"/><path d="M60 24 L72 26 L60 28Z" fill="#ff9f43" stroke-width="2.5"/>
-     <circle cx="56" cy="19" r="2" fill="${INK}" stroke="none"/><circle cx="64" cy="19" r="2" fill="${INK}" stroke="none"/>
-     <circle cx="60" cy="44" r="2.4" fill="${INK}" stroke="none"/><circle cx="60" cy="54" r="2.4" fill="${INK}" stroke="none"/>${ground}`,
+    `${flakes}<path d="M6 104 Q60 92 114 104 V112 H6Z" fill="#fff"/><circle cx="60" cy="80" r="22" fill="#fff"/><circle cx="60" cy="48" r="16" fill="#fff"/>
+     <rect x="50" y="22" width="20" height="12" fill="${INK}"/><path d="M44 34 H76" stroke-width="5"/><path d="M60 48 L74 50 L60 53Z" fill="#ff9f43" stroke-width="2.5"/>
+     <circle cx="55" cy="44" r="2" fill="${INK}" stroke="none"/><circle cx="65" cy="44" r="2" fill="${INK}" stroke="none"/><circle cx="60" cy="74" r="2.4" fill="${INK}" stroke="none"/><circle cx="60" cy="84" r="2.4" fill="${INK}" stroke="none"/>`,
+    `<circle cx="100" cy="18" r="12" fill="#ffd23f"/><path d="M14 104 Q60 96 106 104 V112 H14Z" fill="#bfe8ff"/>
+     <path d="M36 104 Q34 80 46 74 Q40 62 52 56 Q60 50 68 56 Q80 62 74 74 Q86 80 84 104Z" fill="#fff"/>
+     <rect x="50" y="40" width="20" height="10" fill="${INK}" transform="rotate(-12 60 45)"/><path d="M60 64 L72 68 L60 70Z" fill="#ff9f43" stroke-width="2.5"/>`,
+    `<circle cx="100" cy="18" r="12" fill="#ffd23f"/><ellipse cx="60" cy="100" rx="44" ry="10" fill="#bfe8ff"/>
+     <rect x="38" y="84" width="22" height="10" fill="${INK}" transform="rotate(-20 49 89)"/><path d="M66 94 L82 92 L68 99Z" fill="#ff9f43" stroke-width="2.5"/>`,
+  ],
+  // Kerze: lang mit Flamme -> halb abgebrannt -> nur noch ein Stummel, die Flamme ist aus
+  kerze: [
+    `<rect x="48" y="30" width="24" height="70" rx="3" fill="#ff9db0"/><path d="M60 30 V22" stroke-width="3"/>${flame(60, 6)}<ellipse cx="60" cy="104" rx="30" ry="7" fill="#ffd23f"/>`,
+    `<rect x="48" y="62" width="24" height="38" rx="3" fill="#ff9db0"/><path d="M50 62 Q52 72 50 78" fill="none" stroke="#ffc2d4" stroke-width="5"/><path d="M60 62 V54" stroke-width="3"/>${flame(60, 38)}<ellipse cx="60" cy="104" rx="30" ry="7" fill="#ffd23f"/>`,
+    `<path d="M44 100 Q44 88 52 86 H68 Q76 88 76 100Z" fill="#ff9db0"/><path d="M60 86 V80" stroke-width="3"/><path d="M60 76 Q54 64 62 56 Q70 48 64 38" fill="none" stroke="#c8d2de" stroke-width="4"/><ellipse cx="60" cy="104" rx="30" ry="7" fill="#ffd23f"/>`,
   ],
   // Froschlaich -> Kaulquappe -> Frosch (Turm aus Klötzen gestrichen: Abbauen geht genauso)
   frosch: [
@@ -172,20 +190,24 @@ const SEQ_ART = {
     `${paper}<circle cx="58" cy="54" r="24" fill="#ffd23f" stroke="#f0b92a" stroke-width="6"/>${rays(8)}
      <path d="M16 100 Q60 88 104 100" stroke="#5cc96b" stroke-width="7" fill="none"/>`,
   ],
-  // Geschenk: eingepackt -> Papier aufgerissen -> Karton offen, Teddy schaut heraus
+  // Geschenk: eingepackt -> Schleife ab, Deckel offen -> Teddy schaut heraus (immer dieselbe blaue Schachtel)
   geschenk: [
-    `<rect x="22" y="44" width="76" height="62" rx="3" fill="#4aa3ff"/>${dots(22, 44, 76, 62)}
-     <path d="M60 44 V106 M22 74 H98" stroke="#ffd23f" stroke-width="8"/><rect x="22" y="44" width="76" height="62" rx="3" fill="none"/>${bow(60, 44)}`,
-    `${carton}<path d="M24 106 V80 L32 72 L40 82 L50 70 L60 82 L70 72 L80 84 L88 72 L96 80 V106Z" fill="#4aa3ff"/>${dots(24, 80, 72, 26)}
-     ${scraps}<g transform="translate(-36 66)">${bow(60, 44)}</g>`,
-    `${teddy}${carton}<path d="M24 54 L10 42 L24 40Z M96 54 L110 42 L96 40Z" fill="#c98b4f"/><path d="M24 70 H96" stroke="#a8683a" stroke-width="3"/>
-     ${scraps}<g transform="translate(-36 66)">${bow(60, 44)}</g>`,
+    `<rect x="22" y="50" width="76" height="56" rx="3" fill="#4aa3ff"/>${dots(22, 50, 76, 56)}<rect x="18" y="38" width="84" height="16" rx="3" fill="#6bb6ff"/>
+     <path d="M60 38 V106" stroke="#ffd23f" stroke-width="8"/><rect x="22" y="50" width="76" height="56" rx="3" fill="none"/>${bow(60, 38)}`,
+    `<rect x="22" y="50" width="76" height="56" rx="3" fill="#4aa3ff"/>${dots(22, 50, 76, 56)}<rect x="22" y="50" width="76" height="56" rx="3" fill="none"/>
+     <g transform="rotate(-24 30 40)"><rect x="18" y="30" width="84" height="16" rx="3" fill="#6bb6ff"/></g>
+     <path d="M94 108 Q104 96 98 86 Q110 80 106 70" fill="none" stroke="#ffd23f" stroke-width="6"/>`,
+    `${teddy}<rect x="22" y="50" width="76" height="56" rx="3" fill="#4aa3ff"/>${dots(22, 50, 76, 56)}<rect x="22" y="50" width="76" height="56" rx="3" fill="none"/>
+     <g transform="rotate(-24 30 40)"><rect x="18" y="30" width="84" height="16" rx="3" fill="#6bb6ff"/></g>
+     <path d="M94 108 Q104 96 98 86 Q110 80 106 70" fill="none" stroke="#ffd23f" stroke-width="6"/>`,
   ],
-  // Kuchen: ganz -> zwei Stücke gegessen -> nur noch ein Stück und Krümel
+  // Kuchen von der Seite: ganz mit Kerze -> ein Stück fehlt -> nur noch Krümel auf dem Teller
   kuchen: [
-    `${plate}${slices(-90, 6)}`,
-    `${plate}${slices(30, 4)}${crumbs([[70, 40], [78, 50], [66, 48]])}`,
-    `${plate}${slices(150, 1)}${crumbs([[70, 40], [78, 54], [64, 72], [80, 70], [52, 42], [72, 86]])}`,
+    `${cakePlate}<rect x="22" y="58" width="76" height="40" rx="4" fill="#f6d28b"/><path d="M22 76 H98" stroke="#ff9db0" stroke-width="6"/>${cakeTop(22, 98)}
+     <rect x="56" y="28" width="8" height="22" fill="#9ad3f5"/>${flame(60, 12)}`,
+    `${cakePlate}<path d="M22 58 H62 V98 H26 Q22 98 22 94Z" fill="#f6d28b"/><path d="M62 58 L82 66 V98 H62Z" fill="#f2c27a"/><path d="M22 76 H62 M62 76 L82 82" stroke="#ff9db0" stroke-width="6"/>${cakeTop(22, 62)}
+     ${crumbs([[86, 100], [92, 98], [78, 101]])}`,
+    `${cakePlate}${crumbs([[40, 99], [52, 97], [64, 100], [76, 98], [58, 94], [46, 95], [70, 95]])}<path d="M30 100 Q60 92 90 100" fill="none" stroke="#f6d28b" stroke-width="4"/>`,
   ],
   // Banane: ganz -> halb geschält -> nur noch die Schale
   banane: [

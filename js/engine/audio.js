@@ -1,5 +1,7 @@
 // Sprache (vorerzeugte Clips, sonst Sprachausgabe des Geräts) und Klänge.
 // Übernommen aus der Schatzinsel; neu sind nur die Klänge am Ende.
+// Lautstärke, Geräusche und Stummschaltung stellen die Eltern ein (Elternbereich).
+import { settings } from './storage.js';
 let ctx = null;
 let master = null;
 let voiceGain = null;
@@ -42,12 +44,21 @@ export function unlockAudio() {
       hum.connect(quiet).connect(master);
       hum.start();
     } catch { /* nicht kritisch */ }
-    try {
-      // Spielt auch dann, wenn das iPad stummgeschaltet ist.
-      if (navigator.audioSession) navigator.audioSession.type = 'playback';
-    } catch { /* nicht überall verfügbar */ }
+    applyAudioSettings();
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+
+const VOLUME = { leise: 0.45, normal: 0.9, laut: 1.25 };
+
+/** Übernimmt die Einstellungen der Eltern (Lautstärke, Stummschaltung). */
+export function applyAudioSettings() {
+  const s = settings();
+  if (master) master.gain.value = VOLUME[s.volume] || VOLUME.normal;
+  try {
+    // „playback": spielt auch, wenn das iPad stummgeschaltet ist. Sonst richtet sich die App danach.
+    if (navigator.audioSession) navigator.audioSession.type = s.ignoreMute ? 'playback' : 'ambient';
+  } catch { /* nicht überall verfügbar */ }
 }
 
 const MAX_BUFFERS = 150;   // so viele entpackte Clips höchstens im Speicher (das iPad hat nicht unbegrenzt Platz)
@@ -233,12 +244,24 @@ const SFX = {
   splash: () => { noise(0, 0.3, 0.3, 700); tone(600, 0, 0.12, 'sine', 0.08, 300); },
   flap: () => { [0, 0.1, 0.2].forEach(t => noise(t, 0.07, 0.25, 500)); },
   snore: () => { tone(110, 0, 0.9, 'sine', 0.1, 140); },
+  // Musikgarten: Trommel und vier Glocken (C, E, G, hohes C)
+  drum: () => { tone(120, 0, 0.25, 'sine', 0.35, 60); noise(0, 0.08, 0.2, 400); },
+  bell0: () => { tone(523, 0, 0.9, 'sine', 0.2); tone(1046, 0, 0.5, 'sine', 0.05); },
+  bell1: () => { tone(659, 0, 0.9, 'sine', 0.2); tone(1318, 0, 0.5, 'sine', 0.05); },
+  bell2: () => { tone(784, 0, 0.9, 'sine', 0.2); tone(1568, 0, 0.5, 'sine', 0.05); },
+  bell3: () => { tone(1046, 0, 0.9, 'sine', 0.18); tone(2093, 0, 0.4, 'sine', 0.04); },
+  // Das Pony wiehert (kurz, freundlich)
+  whinny: () => { tone(880, 0, 0.5, 'triangle', 0.09, 620); tone(1040, 0.05, 0.35, 'sine', 0.05, 760); },
 };
 
-const SFX_LEN = { tap: 0.08, pop: 0.14, correct: 0.42, wrong: 0.35, sparkle: 0.45, fanfare: 1.15, chest: 0.8, hop: 0.13, count: 0.1, place: 0.2, whoosh: 0.35, hammer: 0.4, trace: 0.05, boing: 0.3, chime: 0.7, splash: 0.3, flap: 0.27, snore: 0.9 };
+const SFX_LEN = { tap: 0.08, pop: 0.14, correct: 0.42, wrong: 0.35, sparkle: 0.45, fanfare: 1.15, chest: 0.8, hop: 0.13, count: 0.1, place: 0.2, whoosh: 0.35, hammer: 0.4, trace: 0.05, boing: 0.3, chime: 0.7, splash: 0.3, flap: 0.27, snore: 0.9, whinny: 0.5, drum: 0.25, bell0: 0.9, bell1: 0.9, bell2: 0.9, bell3: 0.9 };
+
+// Auch bei „Geräusche aus" bleiben die leisen Hinweise, die zur Aufgabe gehören (Glocken, Trommel).
+const QUIET_OK = ['bell0', 'bell1', 'bell2', 'bell3', 'drum'];
 
 export function sfx(name) {
   if (!ctx || ctx.state !== 'running' || !SFX[name]) return;
+  if (!settings().sounds && !QUIET_OK.includes(name)) return;
   try {
     SFX[name]();
     // Leise Begleitklänge halten Fips nicht vom Sprechen ab.

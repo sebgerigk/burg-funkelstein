@@ -1,8 +1,7 @@
 // Hintergründe der Runden: ein eigener Raum je Ort. Zeichenfläche 1600 × 1000 (wird beschnitten).
 // Der Schmuck bleibt am Rand und in sanften Farben, damit die Aufgabe in der Mitte nicht untergeht.
 import { INK } from '../engine/util.js';
-import { thingG } from './things.js';
-import { fir, sparkle } from './world.js';
+import { sparkle } from './world.js';
 
 const S = `stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
 
@@ -13,17 +12,10 @@ const torch = x => `<g ${S}>
 // Wimpel an einer Stange, unterhalb der Fortschrittsleiste
 const banner = (x, c) => `<g ${S}><path d="M${x - 62} 150 H${x + 62}" stroke="#8a5530" stroke-width="12"/>
   <path d="M${x - 46} 156 V330 L${x} 300 L${x + 46} 330 V156Z" fill="${c}"/>
-  <path d="M${x - 46} 180 H${x + 46}" stroke="#ffd23f" stroke-width="8"/>${thingG('krone', x, 244, .5)}</g>`;
-const coinPile = (x, y, n = 9) => {
-  let s = '';
-  for (let k = 0; k < n; k++) {
-    const row = Math.floor((Math.sqrt(8 * k + 1) - 1) / 2), col = k - row * (row + 1) / 2;
-    s += `<ellipse cx="${x - row * 22 + col * 44}" cy="${y - (3 - row) * 20}" rx="22" ry="10" fill="#ffd23f"/>`;
-  }
-  return `<g ${S} stroke-width="4">${s}</g>`;
-};
-
-/** Schatzkammer: Gewölbe aus warmem Stein, Fackeln, Wimpel, Goldhaufen. */
+  <path d="M${x - 46} 180 H${x + 46}" stroke="#ffd23f" stroke-width="8"/>
+  <circle cx="${x}" cy="226" r="16" fill="none" stroke="#ffd23f" stroke-width="9"/><path d="M${x} 242 V284 M${x} 268 H${x + 14} M${x} 280 H${x + 10}" stroke="#ffd23f" stroke-width="9"/></g>`;
+/** Schatzkammer: Gewölbe aus warmem Stein, Fackeln, Wimpel mit Schlüssel.
+ * Keine Kronen, Edelsteine oder Münzen im Raum – die werden in den Aufgaben gezählt. */
 function zahl() {
   let stones = '';
   for (let r = 0; r < 10; r++) for (let c = 0; c < 12; c++) {
@@ -40,9 +32,7 @@ function zahl() {
     ${torch(150)}${torch(1450)}
     <rect y="760" width="1600" height="240" fill="#b98a55"/>
     <g stroke="#9c7040" stroke-width="5">${[800, 860, 920, 980].map(y => `<path d="M0 ${y} H1600"/>`).join('')}</g>
-    <path d="M0 760 H1600" stroke="${INK}" stroke-width="5"/>
-    ${coinPile(1430, 900, 10)}${coinPile(250, 920, 6)}
-    ${thingG('edelstein', 1530, 840, .5, '#ff6b8b')}${thingG('edelstein', 1340, 940, .4, '#4aa3ff')}`;
+    <path d="M0 760 H1600" stroke="${INK}" stroke-width="5"/>`;
 }
 
 /** Schreibturm: Turmzimmer mit rundem Fenster, Bücherregal und Kerze. */
@@ -81,7 +71,8 @@ function wald() {
   const trunk = (x, w, c = '#8a5a3a') => `<rect x="${x}" y="-20" width="${w}" height="800" fill="${c}"/>`;
   const shroom = (x, y, s, c) => `<g transform="translate(${x} ${y}) scale(${s})" ${S}><path d="M-12 0 V-30 Q0 -36 12 -30 V0Z" fill="#fff4dc"/>
     <path d="M-40 -30 Q-40 -76 0 -76 Q40 -76 40 -30Z" fill="${c}"/><circle cx="-16" cy="-52" r="6" fill="#fff" stroke-width="2.5"/><circle cx="14" cy="-60" r="7" fill="#fff" stroke-width="2.5"/></g>`;
-  const flies = [[420, 300], [1180, 220], [1350, 520], [300, 600], [960, 140], [700, 120], [1500, 360]]
+  // Glühwürmchen und Schmuck nur am Rand – in der Mitte liegen die Aufgaben.
+  const flies = [[160, 300], [1450, 220], [1480, 520], [120, 600], [1400, 140], [230, 140], [1520, 380]]
     .map(([x, y], k) => `<circle class="firefly" style="animation-delay:${(k * .37).toFixed(2)}s" cx="${x}" cy="${y}" r="7" fill="#fff6a8"/>`).join('');
   return `<defs><linearGradient id="woodsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe9d8"/><stop offset="1" stop-color="#e6f7e9"/></linearGradient></defs>
     <rect width="1600" height="1000" fill="url(#woodsky)"/>
@@ -92,14 +83,24 @@ function wald() {
       ${[[30, 70, 110], [160, 40, 90], [290, 10, 80], [80, 200, 80]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#49a845"/>`).join('')}
       ${[[1570, 70, 110], [1440, 40, 90], [1310, 10, 80], [1520, 210, 80]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#49a845"/>`).join('')}
       ${[[120, 60, 34], [1480, 60, 34], [250, 30, 26], [1350, 30, 26]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#6fca5f" stroke="none"/>`).join('')}</g>
-    <g ${S}>${fir(330, .9, '#5cbf54', '#49a845').replace('<g transform="translate(330 0)', '<g transform="translate(330 770)')}${fir(1270, .8, '#5cbf54', '#49a845').replace('<g transform="translate(1270 0)', '<g transform="translate(1270 770)')}</g>
     <path d="M0 770 Q400 730 800 760 Q1200 790 1600 750 V1000 H0Z" fill="#7fd36b" stroke="${INK}" stroke-width="5"/>
     ${shroom(1420, 900, 1.3, '#e8504f')}${shroom(1510, 880, .9, '#b98cff')}${shroom(260, 930, 1, '#ff9f43')}
     <g ${S}>${sparkle(1450, 640, 16)}${sparkle(180, 480, 12)}</g>
     <g>${flies}</g>`;
 }
 
-const ROOMS = { zahl, schreib, wald };
+/** Musikgarten: Hecken, Notenständer, Blumen am Rand. */
+function musik() {
+  const note = (x, y, c) => `<g ${S}><ellipse cx="${x}" cy="${y}" rx="16" ry="12" fill="${c}" transform="rotate(-20 ${x} ${y})"/><path d="M${x + 14} ${y - 4} V${y - 64} Q${x + 34} ${y - 50} ${x + 40} ${y - 34}" fill="none" stroke-width="6"/></g>`;
+  const bush = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#5cbf54"/>`;
+  return `<rect width="1600" height="1000" fill="#d8f1ff"/>
+    <g ${S}>${[[40, 640, 120], [170, 700, 100], [1560, 640, 120], [1430, 700, 100], [80, 520, 80], [1520, 520, 80]].map(([x, y, r]) => bush(x, y, r)).join('')}</g>
+    <path d="M0 770 Q400 740 800 760 Q1200 780 1600 750 V1000 H0Z" fill="#8edc76" stroke="${INK}" stroke-width="5"/>
+    <g opacity=".55">${note(120, 300, '#b98cff')}${note(1480, 260, '#ff6b8b')}${note(1380, 420, '#4aa3ff')}${note(220, 440, '#ffd23f')}</g>
+    <g ${S}>${[[90, 900, '#ff6b8b'], [190, 930, '#ffd23f'], [1420, 910, '#b98cff'], [1520, 940, '#ff9f43']].map(([x, y, c]) => `<path d="M${x} ${y} V${y - 50}" stroke="#49a845" stroke-width="6"/><circle cx="${x}" cy="${y - 60}" r="16" fill="${c}"/><circle cx="${x}" cy="${y - 60}" r="6" fill="#fff4dc"/>`).join('')}</g>`;
+}
+
+const ROOMS = { zahl, schreib, wald, musik };
 
 export function roomSvg(place) {
   return `<svg class="scene room" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(ROOMS[place] || zahl)()}</svg>`;

@@ -10,5 +10,7 @@ export const ICON = {
   again: ic('<path d="M20 12 A8 8 0 1 1 17.7 6.3"/><path d="M18 2 V7 H13"/>'),
   gear: ic('<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5 V5.5 M12 18.5 V21.5 M2.5 12 H5.5 M18.5 12 H21.5 M5.3 5.3 L7.4 7.4 M16.6 16.6 L18.7 18.7 M5.3 18.7 L7.4 16.6 M16.6 7.4 L18.7 5.3"/>'),
   castle: ic('<path d="M3 21 V8 H6 V11 H9 V8 H12 V11 H15 V8 H18 V11 H21 V21Z" fill="currentColor" fill-opacity=".25"/><path d="M10 21 V16 A2 2 0 0 1 14 16 V21"/>'),
+  // Fußspuren: „weiter zur nächsten Station"
+  steps: ic('<ellipse cx="8" cy="15" rx="3" ry="4.2" fill="currentColor"/><ellipse cx="16" cy="8" rx="3" ry="4.2" fill="currentColor"/><circle cx="8" cy="21" r="1.2" fill="currentColor"/><circle cx="16" cy="14" r="1.2" fill="currentColor"/>'),
   map: ic('<path d="M3 6 L9 4 L15 6 L21 4 V18 L15 20 L9 18 L3 20Z"/><path d="M9 4 V18 M15 6 V20"/>'),
 };

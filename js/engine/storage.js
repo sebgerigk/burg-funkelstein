@@ -45,12 +45,21 @@ const defaults = () => ({
   today: { date: '', rounds: {} },
   // Wie oft ein Inhalt schon dran war (selten Geübtes zuerst)
   seen: {},
+  // Stationen, die bald noch einmal drankommen sollen (die letzte Runde brauchte viel Hilfe)
+  practice: {},
   // Geschenke in der Burg (id -> true) und Edelsteine, wenn alles gesammelt ist
   owned: {}, gems: 0,
+  // Bilder, die das Kind gemalt hat (für die Burgmauer), und erreichte Burgfeste
+  drawings: [], feasts: 0,
   // Einstellungen aus dem Elternbereich
   settings: {
     stufe: 'auto',            // 'auto' | 'klein' | 'gross'
-    name: '',                 // Name des Kindes für „Mein Name" (Großbuchstaben)
+    alter: null,              // 3 | 4 | 5 – beim ersten Start gefragt, bestimmt die Startstufe
+    name: '',                 // Name des Kindes für „Mein Name"
+    nameCaps: false,          // true: nur Großbuchstaben (LENA), sonst wie in der Schule (Lena)
+    volume: 'normal',         // 'leise' | 'normal' | 'laut'
+    sounds: true,             // Geräusche (Klingeln, Fanfare …); Fips spricht immer
+    ignoreMute: true,         // auch spielen, wenn das iPad stummgeschaltet ist
     limitMin: 15,             // Spielzeit pro Tag, 0 = ohne Limit
     places: { schreib: true, zahl: true, musik: true, wald: true },
   },
@@ -163,6 +172,24 @@ export function recordRound(id, place) {
   state.today.rounds[id] = (state.today.rounds[id] || 0) + 1;
   save();
   return firstInPlace;
+}
+
+/** Merkt sich, ob eine Station bald noch einmal geübt werden soll. */
+export function setPractice(id, on) {
+  state.practice = { ...(state.practice || {}) };
+  if (on) state.practice[id] = true; else delete state.practice[id];
+  save();
+}
+
+/** Ein gemaltes Bild für die Burgmauer (höchstens die letzten 12). */
+export function addDrawing(d) {
+  state.drawings = [...(state.drawings || []), d].slice(-12);
+  save();
+}
+
+export function addFeast() {
+  state.feasts = (state.feasts || 0) + 1;
+  save();
 }
 
 export function ownGift(id) {

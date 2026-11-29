@@ -1,35 +1,51 @@
 // Schreibturm: Wege, Wellen, Formen, Buchstaben und der eigene Name.
-// Stufe 1: Fips wird über einen breiten Weg gezogen (wer abkommt, verliert nichts).
-// Ab Stufe 2 wird wirklich gemalt – mit immer weniger Hilfe: dünne Punktlinie, dann ein blasser
-// Schatten, zuletzt ein leeres Feld neben der Vorlage. Bewertet wird die Form (siehe drawing.js).
-import { shuffle, INK } from '../engine/util.js';
+// Stufe 1: Fips wird über einen breiten Weg gezogen. Wer daneben tippt, hört „Fang bei mir an!".
+//          Die letzte Aufgabe jeder Runde ist eine Probe der nächsten Stufe (mit Punktlinie);
+//          erst wenn die ohne Hilfe klappt, geht es weiter.
+// Ab Stufe 2 wird wirklich gemalt – mit immer weniger Hilfe: Punktlinie, dann ein blasser Schatten,
+// bei Formen auf Stufe 4 ein leeres Feld neben einer großen Vorlage. Bewertet wird die Form (drawing.js),
+// auf Stufe 2 und 3 auch, ob am Punkt angefangen wurde. Nach drei Fehlversuchen malt Fips mit.
+import { shuffle, INK, wait } from '../engine/util.js';
 import { sfx } from '../engine/audio.js';
-import { T, LETTER_WORDS } from '../content/texts.js';
+import { T, LETTER_WORDS, LETTER_LIST } from '../content/texts.js';
 import { SPUREN, WIDTH } from '../content/paths.js';
 import { LETTERS } from '../content/letters.js';
+import { NAME_LETTERS } from '../content/nameletters.js';
 import { thingG, GEM_COLORS } from '../art/things.js';
 import { picSvg } from '../art/wald.js';
 import { fitThumbs } from '../screens/castle.js';
-import { leastSeenFirst, markSeen, settings } from '../engine/storage.js';
-import { scoreDrawing, DRAW_RULES, passes } from './drawing.js';
+import { leastSeenFirst, markSeen, seenCount, settings } from '../engine/storage.js';
+import { scoreDrawing, ruleFor, letterRule, passes, samplePath } from './drawing.js';
 
 const TASKS = 5;
 const STEP = 4;          // Abstand der Prüfpunkte entlang des Weges
 const LOOKAHEAD = 8;     // so viele Prüfpunkte darf der Finger vorauseilen
 const GOALS = ['apfel', 'edelstein', 'krone'];
+const MAX_NAME = 12;
 
-// Buchstaben je Stufe, vom Leichten zum Schweren: erst gerade und einfache runde,
-// dann mehr Striche, dann Schrägen und Bögen, zuletzt Umlaute und knifflige Formen.
+// Buchstaben gibt es erst ab „Groß" (Stufe 3 und 4). Erst die Selbstlaute und häufige Mitlaute,
+// die man lang sprechen kann (M L S R N T), dann die übrigen. Die Buchstaben des eigenen Namens kommen zuerst dran.
+// C Q V X Y J und die Umlaute fehlen: Sie kommen in deutschen Wörtern selten vor oder werden anders gesprochen.
 export const LETTER_STEPS = [
-  ['I', 'L', 'T', 'O', 'C', 'U', 'V'],
-  ['I', 'L', 'T', 'O', 'C', 'U', 'V', 'H', 'E', 'F', 'A', 'X', 'N'],
-  ['H', 'E', 'F', 'A', 'X', 'N', 'M', 'W', 'K', 'Z', 'S', 'D', 'P', 'Y'],
-  ['M', 'W', 'K', 'Z', 'S', 'D', 'P', 'Y', 'B', 'R', 'G', 'J', 'Q', 'Ä', 'Ö', 'Ü'],
+  [], [],
+  ['A', 'E', 'I', 'O', 'U', 'M', 'L', 'S', 'R', 'N', 'T'],
+  LETTER_LIST,
 ];
 
-/** Der Name aus dem Elternbereich, nur Buchstaben, die es zum Nachfahren gibt (höchstens acht). */
-export function nameLetters(name = settings().name) {
-  return [...String(name || '').toUpperCase()].filter(ch => LETTERS[ch]).slice(0, 8);
+/** Buchstaben eines Namens: É wird E (die Eltern sehen einen Hinweis), höchstens zwölf. */
+export function cleanName(raw) {
+  const map = { 'É': 'E', 'È': 'E', 'Ê': 'E', 'À': 'A', 'Á': 'A', 'Â': 'A', 'Ç': 'C', 'Ñ': 'N', 'Ó': 'O', 'Ô': 'O', 'Í': 'I', 'Ú': 'U', 'é': 'e', 'è': 'e', 'ê': 'e', 'à': 'a', 'á': 'a', 'â': 'a', 'ç': 'c', 'ñ': 'n', 'ó': 'o', 'ô': 'o', 'í': 'i', 'ú': 'u' };
+  return [...String(raw || '')].map(c => map[c] || c).filter(c => /[A-Za-zÄÖÜäöüß]/.test(c)).slice(0, MAX_NAME);
+}
+
+/** Der Name zum Schreiben: „Lena" (Schulschrift, Standard) oder „LENA" (wenn die Eltern das wählen). */
+export function nameLetters(name = settings().name, caps = settings().nameCaps) {
+  const chars = cleanName(name);
+  return chars.map((c, i) => {
+    if (caps) { const C = c === 'ß' ? 'SS' : c.toUpperCase(); return { ch: C.length > 1 ? 'S' : C, strokes: LETTERS[C.length > 1 ? 'S' : C] }; }
+    const ch = i === 0 ? c.toUpperCase() : c.toLowerCase();
+    return { ch, strokes: NAME_LETTERS[ch] || NAME_LETTERS[ch.toLowerCase()] };
+  }).filter(l => l.strokes);
 }
 
 function pickFrom(pool, keyOf) {
@@ -38,29 +54,66 @@ function pickFrom(pool, keyOf) {
   return list.slice(0, TASKS);
 }
 
+/** Wie viel Hilfe beim Malen zu sehen ist (nach Art und Stufe). */
+function guideOf(kind, step) {
+  if (step === 0) return 'road';
+  if (kind === 'buchstaben') return step === 2 ? 'dotted' : 'faint';
+  if (kind === 'name') return step <= 2 ? 'dotted' : 'faint';
+  if (kind === 'formen') return ['road', 'dotted', 'faint', 'free'][step];
+  return ['road', 'dotted', 'faint', 'faint'][step];   // Wege und Wellen: nie ganz frei
+}
+
 function makeTasks({ kind, name }, step) {
   const extra = i => ({ goal: GOALS[i % GOALS.length], color: GEM_COLORS[i % GEM_COLORS.length] });
   if (kind === 'buchstaben') {
-    return pickFrom(LETTER_STEPS[step], L => 'b:' + L).map((L, i) => ({ kind, step, letter: L, strokes: LETTERS[L], key: 'b:' + L, ...extra(i) }));
+    const own = new Set(nameLetters(name, true).map(l => l.ch));
+    const pool = LETTER_STEPS[step].length ? LETTER_STEPS[step] : LETTER_STEPS[2];
+    // Buchstaben aus dem eigenen Namen zuerst (je Runde höchstens zwei davon), dann selten Geübtes.
+    const mine = shuffle(pool.filter(L => own.has(L))).slice(0, 2);
+    const rest = pickFrom(pool.filter(L => !mine.includes(L)), L => 'b:' + L);
+    const list = [...mine, ...rest].slice(0, TASKS);
+    return list.map((L, i) => ({ kind, step, guide: guideOf(kind, step), letter: L, strokes: LETTERS[L], key: 'b:' + L, ...extra(i) }));
   }
   if (kind === 'name') {
     const letters = nameLetters(name);
-    return letters.map((L, i) => ({ kind, step, letter: L, strokes: LETTERS[L], key: `n:${i}:${L}`, index: i, word: letters, ...extra(i) }));
+    if (!letters.length) return [];
+    // Klein: der erste Buchstabe und zwei weitere; Groß: bis zu sechs. Lange Namen in Stücken über mehrere Runden.
+    const per = step <= 1 ? 2 : 6;
+    const rest = letters.length - 1;
+    const chunks = step <= 1 ? Math.max(1, Math.ceil(rest / per)) : Math.ceil(letters.length / 6);
+    const round = seenCount('name:round') % chunks;
+    let idx;
+    if (step <= 1) idx = [0, ...Array.from({ length: Math.min(per, rest) }, (_, k) => 1 + ((round * per + k) % Math.max(1, rest)))];
+    else idx = letters.length <= 6 ? letters.map((_, i) => i) : Array.from({ length: Math.min(6, letters.length - round * 6) }, (_, k) => round * 6 + k);
+    idx = [...new Set(idx)].filter(i => i < letters.length);
+    const whole = idx.length === letters.length || idx[idx.length - 1] === letters.length - 1;
+    return idx.map((li, i) => ({
+      kind, step, guide: guideOf(kind, step), letter: letters[li].ch, strokes: letters[li].strokes, key: `n:${li}:${letters[li].ch}`,
+      index: li, first: i === 0, last: i === idx.length - 1, whole, word: letters.map(l => l.ch), ...extra(i),
+    }));
   }
   const pool = SPUREN[kind][step].map((p, i) => ({ ...p, key: `${kind}:${step}:${p.id || i}` }));
-  return pickFrom(pool, p => p.key).map((p, i) => ({ kind, step, ...p, ...extra(i) }));
+  const tasks = pickFrom(pool, p => p.key).map((p, i) => ({ kind, step, guide: guideOf(kind, step), ...p, ...extra(i) }));
+  // Stufe 1: die letzte Aufgabe ist eine Probe der nächsten Stufe (malen mit Punktlinie).
+  if (step === 0) {
+    const pool1 = SPUREN[kind][1].map((p, i) => ({ ...p, key: `${kind}:1:${p.id || i}` }));
+    const probe = leastSeenFirst(pool1, p => p.key)[0];
+    tasks[TASKS - 1] = { kind, step: 1, guide: 'dotted', trial: true, ...probe, ...extra(TASKS - 1) };
+  }
+  return tasks;
 }
 
 function prompt(t) {
-  if (t.kind === 'formen') return T.formen[t.shape];
-  if (t.kind === 'buchstaben' || t.kind === 'name') return T.buchstabe(t.letter);
-  return t.step === 0 ? T.weg : T.linie;
+  if (t.kind === 'formen') return t.guide === 'free' ? [T.formen[t.shape], T.nachmalen] : T.formen[t.shape];
+  if (t.kind === 'buchstaben') return t.step >= 3 ? T.buchstabe_schreib : T.buchstabe_nach;
+  if (t.kind === 'name') return t.first ? T.name : T.name_next;
+  return t.guide === 'road' ? T.weg : T.linie;
 }
 
 function doneText(t) {
   if (t.kind === 'formen') return T.formen_done[t.shape];
   if (t.kind === 'buchstaben') return T.buchstabe_done(t.letter);
-  if (t.kind === 'name') return t.index === t.word.length - 1 ? T.name_done : undefined;
+  if (t.kind === 'name' && t.last) return t.whole ? T.name_done : T.name_start;
   return undefined;
 }
 
@@ -71,17 +124,45 @@ const fipsHead = () => `<g class="token-art" stroke="${INK}" stroke-width="2.5" 
   <circle cx="-6" cy="-2" r="3" fill="${INK}" stroke="none"/><circle cx="6" cy="-2" r="3" fill="${INK}" stroke="none"/>
   <path d="M-6 8 Q0 13 6 8" fill="none"/></g>`;
 
-function mountRoad(root, t, api) {
-  const width = WIDTH[t.step];
-  const tol = width * 0.85;
-  const strokes = t.strokes;
-  const isLetter = t.kind === 'buchstaben' || t.kind === 'name';
+const isLetterKind = t => t.kind === 'buchstaben' || t.kind === 'name';
+function inkColorOf(t) {
   const fills = t.fill || [];
   const firstFill = fills[0] && fills[0][1];
-  const inkColor = t.kind === 'formen' ? (firstFill && firstFill !== '#ffffff' ? firstFill : '#5cc96b') : isLetter ? '#4aa3ff' : '#9067e0';
+  return t.kind === 'formen' ? (firstFill && firstFill !== '#ffffff' ? firstFill : '#5cc96b') : isLetterKind(t) ? '#4aa3ff' : '#9067e0';
+}
+const nameRow = t => (t.kind === 'name' ? `<div class="name-row">${t.word.map((L, i) => `<span class="${i < t.index ? 'done' : i === t.index ? 'now' : ''}">${L}</span>`).join('')}</div>` : '');
+const letterPic = t => {
   const word = t.kind === 'buchstaben' && LETTER_WORDS[t.letter];
+  return word ? `<div class="letter-pic card">${picSvg(word[1])}<b>${t.letter}</b></div>` : '';
+};
+
+/** Punkte eines SVG-Pfades in Bildschirm-Koordinaten (für die Zeige-Hand). */
+function screenPoints(svg, d, n = 10) {
+  const pts = samplePath(d, 6);
+  const m = svg.getScreenCTM();
+  if (!m || !pts.length) return [];
+  const pick = Array.from({ length: Math.min(n, pts.length) }, (_, k) => pts[Math.round(k * (pts.length - 1) / Math.max(1, Math.min(n, pts.length) - 1))]);
+  return pick.map(p => ({ x: m.a * p.x + m.c * p.y + m.e, y: m.b * p.x + m.d * p.y + m.f }));
+}
+
+function markNameDone(root, t) {
+  if (t.kind !== 'name') return;
+  const span = root.querySelectorAll('.name-row span')[t.index];
+  span.classList.remove('now');
+  span.classList.add('done');
+  if (t.last) markSeen('name:round');
+}
+
+/* ---------- Stufe 1: Fips über den Weg ziehen ---------- */
+
+function mountRoad(root, t, api) {
+  const width = WIDTH[0];
+  const tol = width * 0.85;
+  const strokes = t.strokes;
+  const fills = t.fill || [];
+  const inkColor = inkColorOf(t);
   root.innerHTML = `<div class="trace-layout">
-    ${t.kind === 'name' ? `<div class="name-row">${t.word.map((L, i) => `<span class="${i < t.index ? 'done' : i === t.index ? 'now' : ''}">${L}</span>`).join('')}</div>` : ''}
+    ${nameRow(t)}
     <div class="trace-row">
     <div class="trace-wrap panel">
     <svg class="trace-svg" viewBox="0 0 400 260">
@@ -91,20 +172,18 @@ function mountRoad(root, t, api) {
       <g class="ink">${strokes.map(d => `<path d="${d}" stroke-width="${width * 0.5}" stroke="${inkColor}"/>`).join('')}</g>
       <g class="starts"></g>
       <g class="goal"></g>
-      <g class="demo"></g>
       <g class="token"><circle class="ring" r="26"/>${fipsHead()}</g>
     </svg>
     </div>
-    ${word ? `<div class="letter-pic card">${picSvg(word[1])}<b>${t.letter}</b></div>` : ''}
+    ${letterPic(t)}
     </div>
   </div>`;
-  if (word) fitThumbs(root);
+  fitThumbs(root);
 
   const svg = root.querySelector('.trace-svg');
   const inks = [...root.querySelectorAll('.ink path')];
   const guides = [...root.querySelectorAll('.guide path')];
   const token = root.querySelector('.token');
-  const demo = root.querySelector('.demo');
   const starts = root.querySelector('.starts');
   const goal = root.querySelector('.goal');
 
@@ -123,7 +202,7 @@ function mountRoad(root, t, api) {
     }).join('');
   }
 
-  let cur = -1, samples = [], idx = 0, len = 0, active = false, finished = false, toldNext = false;
+  let cur = -1, samples = [], idx = 0, len = 0, active = false, finished = false, toldNext = false, lastOff = 0;
 
   function setStroke(k) {
     cur = k;
@@ -136,15 +215,7 @@ function mountRoad(root, t, api) {
     active = false;
     guides.forEach((g, i) => g.classList.toggle('now', i === k));
     root.querySelectorAll('.start-num').forEach(n => n.classList.toggle('done', Number(n.dataset.k) < k));
-    showDemo();
     moveToken();
-  }
-
-  // Ein kleiner Punkt zeigt, wohin es geht – nur solange der Finger nicht unterwegs ist.
-  let cue = false;   // Hinweise erst nach der Ansage (während Fips spricht, soll nichts zappeln)
-  function showDemo() {
-    if (!cue || len < 4) return;
-    demo.innerHTML = `<circle r="7"><animateMotion dur="${Math.max(1.4, len / 120).toFixed(2)}s" repeatCount="3" path="${strokes[cur]}"/></circle>`;
   }
 
   function moveToken() {
@@ -161,14 +232,20 @@ function mountRoad(root, t, api) {
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  function track(e) {
+  function track(e, down) {
     if (finished) return;
     const p = toSvg(e);
     if (!active) {
-      if (dist(p, samples[idx]) > tol * 1.5) return;
+      if (dist(p, samples[idx]) > tol * 1.5) {
+        // Daneben angefangen: Fips wackelt mit dem Kopf und sagt, wo es losgeht. Zählt als Fehlversuch.
+        if (down && Date.now() - lastOff > 2500) {
+          lastOff = Date.now();
+          api.wrong({ target: token, say: T.weg_start });
+        }
+        return;
+      }
       active = true;
       token.classList.add('held');
-      demo.innerHTML = '';
     }
     // Ein Punkt (Ä, Ö, Ü) ist geschafft, sobald der Finger dort ist.
     if (len < 4) { idx = samples.length - 1; moveToken(); strokeDone(); return; }
@@ -183,6 +260,7 @@ function mountRoad(root, t, api) {
     }
     if (!moved) return;
     moveToken();
+    api.progress();
     if (idx >= samples.length - 1) strokeDone();
   }
 
@@ -199,7 +277,6 @@ function mountRoad(root, t, api) {
       return;
     }
     finished = true;
-    demo.innerHTML = '';
     root.querySelectorAll('.start-num').forEach(n => n.classList.add('done'));
     markSeen(t.key);
     root.querySelectorAll('.fill').forEach(f => f.classList.add('show'));
@@ -207,72 +284,62 @@ function mountRoad(root, t, api) {
     else token.classList.add('away');
     const pic = root.querySelector('.letter-pic');
     if (pic) pic.classList.add('show');
-    if (t.kind === 'name') {
-      const span = root.querySelectorAll('.name-row span')[t.index];
-      span.classList.remove('now');
-      span.classList.add('done');
-    }
-    await api.correct({ target: t.kind === 'wege' || t.kind === 'wellen' ? goal : svg, say: doneText(t) });
+    markNameDone(root, t);
+    await api.correct({ target: t.kind === 'wege' || t.kind === 'wellen' ? goal : svg, say: doneText(t), keep: true });
     api.done();
   }
 
-  const end = () => { active = false; token.classList.remove('held'); if (!finished) showDemo(); };
-  svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); track(e); });
-  svg.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') track(e); });
+  const end = () => { active = false; token.classList.remove('held'); };
+  svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); track(e, true); });
+  svg.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') track(e, false); });
   svg.addEventListener('pointerup', end);
   svg.addEventListener('pointercancel', end);
 
   setStroke(0);
   api.setAnswer(token);
-  Promise.resolve(api.ready).then(() => {
-    if (!api.alive() || finished) return;
-    cue = true;
-    token.classList.add('cue');
-    if (!active) showDemo();
-  });
+  // Die Hand zeigt, wie man Fips am Kopf nimmt und den Weg entlangzieht.
+  api.setDemo(() => screenPoints(svg, strokes[cur], 12));
+  Promise.resolve(api.ready).then(() => { if (api.alive() && !finished) token.classList.add('cue'); });
 }
 
 /* ---------- Malen ohne Weg (ab Stufe 2) ---------- */
 
-const GUIDE = ['', 'dotted', 'faint', 'hidden'];
-
 function mountDraw(root, t, api) {
-  const rule = DRAW_RULES[t.step];
-  const free = rule.normalize;
+  const free = t.guide === 'free';
+  const rule = t.kind === 'buchstaben' ? letterRule(t.step) : ruleFor(t.step, free);
   const strokes = t.strokes;
-  const isLetter = t.kind === 'buchstaben' || t.kind === 'name';
   const fills = t.fill || [];
-  const firstFill = fills[0] && fills[0][1];
-  const color = t.kind === 'formen' ? (firstFill && firstFill !== '#ffffff' ? firstFill : '#5cc96b') : isLetter ? '#4aa3ff' : '#9067e0';
-  const word = t.kind === 'buchstaben' && LETTER_WORDS[t.letter];
-  // Beim freien Malen steht die Vorlage daneben (bei Buchstaben mit Bild ist das die Bildkarte).
-  const model = free && !word
-    ? `<div class="draw-model card"><svg viewBox="0 0 400 260">${strokes.map(d => `<path d="${d}" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg></div>` : '';
+  const color = inkColorOf(t);
+  // Beim freien Malen steht eine große Vorlage daneben; vor dem Malen ist sie kurz groß im Feld zu sehen.
+  const model = free
+    ? `<div class="draw-model card"><svg viewBox="0 0 400 260">${strokes.map(d => `<path d="${d}" fill="none" stroke="${color}" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg></div>` : '';
   root.innerHTML = `<div class="trace-layout">
-    ${t.kind === 'name' ? `<div class="name-row">${t.word.map((L, i) => `<span class="${i < t.index ? 'done' : i === t.index ? 'now' : ''}">${L}</span>`).join('')}</div>` : ''}
+    ${nameRow(t)}
     <div class="trace-row">
-    <div class="trace-wrap panel draw-mode g-${GUIDE[t.step]}">
+    <div class="trace-wrap panel draw-mode g-${free ? 'hidden g-preview' : t.guide}">
     <svg class="trace-svg" viewBox="0 0 400 260">
       ${free ? '<rect class="draw-frame" x="40" y="12" width="320" height="236" rx="18"/>' : ''}
       ${fills.map(([i, c]) => `<path class="fill" d="${strokes[i]}" fill="${c}"/>`).join('')}
-      <g class="guide">${strokes.map(d => `<path d="${d}"/>`).join('')}</g>
+      <g class="guide" style="--c:${color}">${strokes.map(d => `<path d="${d}"/>`).join('')}</g>
       <g class="starts"></g>
       <g class="clean">${strokes.map(d => `<path d="${d}" stroke="${color}"/>`).join('')}</g>
       <g class="userink" stroke="${color}"></g>
       <g class="demo"></g>
     </svg>
     </div>
-    ${word ? `<div class="letter-pic card">${picSvg(word[1])}<b>${t.letter}</b></div>` : model}
+    ${model || letterPic(t)}
     </div>
   </div>`;
-  if (word) fitThumbs(root);
+  fitThumbs(root);
 
   const svg = root.querySelector('.trace-svg');
   const wrap = root.querySelector('.trace-wrap');
   const ink = root.querySelector('.userink');
   const guides = [...root.querySelectorAll('.guide path')];
+  const cleans = [...root.querySelectorAll('.clean path')];
   const starts = root.querySelector('.starts');
   const demo = root.querySelector('.demo');
+  const templ = strokes.map(d => samplePath(d, 5));
 
   // Startpunkte mit Nummern (nicht beim freien Malen – da steht nur die Vorlage daneben)
   if (!free) {
@@ -286,7 +353,8 @@ function mountDraw(root, t, api) {
       return `<g class="start-num" data-k="${k}"><circle cx="${x}" cy="${y}" r="12"/>${guides.length > 1 ? `<text x="${x}" y="${y + 5}" text-anchor="middle">${k + 1}</text>` : ''}</g>`;
     }).join('');
   }
-  api.setAnswer(free ? root.querySelector('.draw-model, .letter-pic') : starts.firstElementChild);
+  api.setAnswer(free ? root.querySelector('.draw-model') : starts.firstElementChild);
+  api.setDemo(() => screenPoints(svg, strokes[0], 10));
 
   const user = [];       // gemalte Striche (Punktlisten in Einheiten der Zeichenfläche)
   let cur = null, curPath = null, finished = false, fails = 0;
@@ -299,46 +367,103 @@ function mountDraw(root, t, api) {
     return { x: p.x, y: p.y };
   }
   const draw = pts => 'M' + pts.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L');
+  const moveDot = (d, rep = 2) => {
+    const len = samplePath(d, 5).length * 5;
+    if (len > 4) demo.innerHTML = `<circle r="8"><animateMotion dur="${Math.max(1.4, len / 120).toFixed(2)}s" repeatCount="${rep}" path="${d}"/></circle>`;
+  };
 
-  // Auf Stufe 2 zeigt ein Punkt einmal, wie der erste Strich geht – nach der Ansage.
+  // Nach der Ansage: freies Malen – die große Vorlage im Feld verblasst; Punktlinie – ein Punkt zeigt den ersten Strich.
   Promise.resolve(api.ready).then(() => {
-    if (!api.alive() || finished || t.step !== 1 || user.length) return;
-    const len = guides[0].getTotalLength();
-    if (len > 4) demo.innerHTML = `<circle r="7"><animateMotion dur="${Math.max(1.4, len / 120).toFixed(2)}s" repeatCount="2" path="${strokes[0]}"/></circle>`;
+    if (!api.alive() || finished) return;
+    if (free) setTimeout(() => wrap.classList.remove('g-preview'), 600);
+    else if (t.guide === 'dotted' && !user.length) moveDot(strokes[0]);
   });
 
-  function clearInk() {
-    user.length = 0;
-    ink.classList.add('fade');
-    setTimeout(() => { ink.innerHTML = ''; ink.classList.remove('fade'); }, 350);
+  function removeStroke(k) {
+    user.splice(k, 1);
+    const el = ink.children[k];
+    if (el) { el.classList.add('fade'); setTimeout(() => el.remove(), 350); }
+  }
+
+  /** Welche Vorlage-Linie trifft ein Strich am besten – und wurde sie andersherum gemalt? */
+  function reversed(stroke) {
+    if (free || t.step > 2 || stroke.length < 6) return false;
+    let best = -1, bestCov = 0;
+    templ.forEach((part, i) => {
+      const cov = part.filter(p => stroke.some(q => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= rule.tol * rule.tol)).length / part.length;
+      if (cov > bestCov) { bestCov = cov; best = i; }
+    });
+    if (best < 0 || bestCov < 0.6) return false;
+    const part = templ[best];
+    const s = part[0], e = part[part.length - 1];
+    if (Math.hypot(s.x - e.x, s.y - e.y) < 60) return false;   // geschlossene Formen: Richtung egal
+    const a = stroke[0], b = stroke[stroke.length - 1];
+    const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+    return d(a, e) < d(a, s) && d(b, s) < d(b, e);
   }
 
   function evaluate() {
+    const last = user[user.length - 1];
+    // Andersherum gemalt? „Fang am Punkt an!" – der Strich verschwindet, der Punkt zeigt den Weg.
+    if (reversed(last)) {
+      removeStroke(user.length - 1);
+      const k = Math.min(user.length, strokes.length - 1);
+      moveDot(strokes[k], 1);
+      return miss(T.start_punkt);
+    }
     const score = scoreDrawing(strokes, user, rule);
     if (passes(score, rule)) return success();
     // Ein Strich weit daneben (nicht beim freien Malen): nur diesen wegnehmen.
-    const last = user[user.length - 1];
     if (!free && last.length > 6) {
       const s = scoreDrawing(strokes, [last], rule);
-      if (s.precision < 0.55) {
-        user.pop();
-        const el = ink.lastElementChild;
-        if (el) { el.classList.add('fade'); setTimeout(() => el.remove(), 350); }
-        return miss();
-      }
+      if (s.precision < 0.55) { removeStroke(user.length - 1); return miss(); }
     }
-    // Schon mehr Striche als nötig und immer noch nicht passend: alles weg, noch mal.
-    if (user.length >= strokes.length + 2) { clearInk(); miss(); }
+    // Schon mehr Striche als nötig und immer noch nicht passend: nur den schlechtesten wegnehmen (nie alles).
+    if (user.length >= strokes.length + 2) {
+      let worst = 0, worstP = 2;
+      user.forEach((u, k) => { const p = scoreDrawing(strokes, [u], rule).precision; if (p < worstP) { worstP = p; worst = k; } });
+      removeStroke(worst);
+      return miss();
+    }
+    api.progress();
   }
 
-  function miss() {
+  function miss(say) {
     fails++;
-    api.wrong({ target: wrap });
+    // Nach drei Fehlversuchen malt Fips mit dem Kind zusammen – dann ist die Aufgabe geschafft (zählt als Hilfe).
+    if (fails >= 3) return together();
+    api.wrong({ target: wrap, say });
     // Nach zwei Fehlversuchen kommt die Punktlinie wieder (auch beim freien Malen).
     if (fails >= 2) wrap.classList.add('g-help');
   }
 
-  async function success() {
+  async function together() {
+    finished = true;
+    api.help();
+    wrap.classList.add('g-help', 'guided');
+    sfx('chime');
+    await api.say(T.zusammen);
+    if (!api.alive()) return;
+    ink.classList.add('fade');
+    for (let k = 0; k < cleans.length; k++) {
+      const p = cleans[k];
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = `${len} ${len}`;
+      p.style.strokeDashoffset = len;
+      p.style.opacity = 1;
+      p.getBoundingClientRect();
+      const ms = Math.max(700, Math.min(1600, len * 4));
+      p.style.transition = `stroke-dashoffset ${ms}ms linear`;
+      p.style.strokeDashoffset = 0;
+      demo.innerHTML = `<circle r="9"><animateMotion dur="${ms}ms" repeatCount="1" fill="freeze" path="${strokes[k]}"/></circle>`;
+      sfx('trace');
+      await wait(ms + 150);
+      if (!api.alive()) return;
+    }
+    success(true);
+  }
+
+  async function success(guided = false) {
     finished = true;
     demo.innerHTML = '';
     markSeen(t.key);
@@ -347,12 +472,10 @@ function mountDraw(root, t, api) {
     root.querySelectorAll('.fill').forEach(f => f.classList.add('show'));
     const pic = root.querySelector('.letter-pic');
     if (pic) pic.classList.add('show');
-    if (t.kind === 'name') {
-      const span = root.querySelectorAll('.name-row span')[t.index];
-      span.classList.remove('now');
-      span.classList.add('done');
-    }
-    await api.correct({ target: svg, say: doneText(t) });
+    markNameDone(root, t);
+    // Gemalte Formen kommen an die Burgmauer (nur, was das Kind selbst geschafft hat).
+    if (!guided && t.kind === 'formen' && api.keepDrawing) api.keepDrawing({ shape: t.shape, strokes: user.map(s => draw(s.filter((_, k) => k % 2 === 0))), color });
+    await api.correct({ target: svg, say: doneText(t), keep: true });
     api.done();
   }
 
@@ -384,7 +507,7 @@ function mountDraw(root, t, api) {
 }
 
 function mount(root, t, api) {
-  return t.step === 0 ? mountRoad(root, t, api) : mountDraw(root, t, api);
+  return t.guide === 'road' ? mountRoad(root, t, api) : mountDraw(root, t, api);
 }
 
 export const spuren = {
@@ -393,5 +516,5 @@ export const spuren = {
   choices: () => null,
   prompt,
   mount,
-  texts: t => [prompt(t), T.weiter, doneText(t), T.name_done].filter(Boolean),
+  texts: t => [prompt(t), T.weiter, T.weg_start, T.start_punkt, T.zusammen, doneText(t), T.name_done, T.name_start].flat().filter(Boolean),
 };

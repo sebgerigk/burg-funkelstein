@@ -12,7 +12,8 @@ const gemBody = (c = '#ff6b8b') => `<path d="M30 18 H70 L90 42 L50 90 L10 42Z" f
 const appleBody = () => `<path d="M50 30 Q30 14 16 34 Q4 56 22 78 Q36 94 50 84 Q64 94 78 78 Q96 56 84 34 Q70 14 50 30Z" fill="#ff5a5a"/>
   <path d="M50 30 Q50 18 56 8" fill="none" stroke-width="5"/><path d="M56 16 Q72 6 80 18 Q66 26 56 16Z" fill="#5cc96b" stroke-width="3.5"/>
   <path d="M28 44 Q26 54 30 62" stroke="#fff" stroke-width="5" opacity=".7" fill="none"/>`;
-const shoeBody = () => `<path d="M24 86 L18 50 Q16 14 50 14 Q84 14 82 50 L76 86 H60 L64 52 Q66 32 50 32 Q34 32 36 52 L40 86Z" fill="#c8d2de"/>
+const shoeBody = () => `<path d="M24 86 L18 50 Q16 14 50 14 Q84 14 82 50 L76 86 H60 L64 52 Q66 32 50 32 Q34 32 36 52 L40 86Z" fill="#c98a4b" stroke-width="6"/>
+  <path d="M26 46 Q26 24 46 21" fill="none" stroke="#e8b47a" stroke-width="4"/>
   <circle cx="26" cy="64" r="3" fill="${INK}" stroke="none"/><circle cx="74" cy="64" r="3" fill="${INK}" stroke="none"/>
   <circle cx="30" cy="38" r="3" fill="${INK}" stroke="none"/><circle cx="70" cy="38" r="3" fill="${INK}" stroke="none"/>`;
 const crownBody = () => `<path d="M14 78 L10 28 L32 50 L50 18 L68 50 L90 28 L86 78Z" fill="#ffd23f"/>
@@ -50,22 +51,94 @@ export function chestSvg(open = false) {
   </g></svg>`;
 }
 
-/** Ein Korb (für „Wo sind mehr?"). Zeichenfläche 300 × 120, als Unterteil hinter den Äpfeln. */
-export const basketSvg = () => `<svg class="basket-svg" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round">
-  <path d="M8 20 H292 L262 112 H38Z" fill="#d9a35f"/>
-  <path d="M20 50 H280 M30 80 H270 M80 20 L90 112 M150 20 V112 M220 20 L210 112" stroke="#b07a3a" stroke-width="4"/>
-  <rect x="2" y="10" width="296" height="18" rx="9" fill="#c98b4f"/></g></svg>`;
+/** Ein Korb (für „Wo sind mehr?"): hinten das Innere, vorn der geflochtene Korb – die Dinge liegen dazwischen. */
+export const basketSvg = () => `<svg class="basket-svg" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round">
+  <ellipse cx="150" cy="40" rx="140" ry="18" fill="#7a4a28"/></g></svg>`;
+export const basketFrontSvg = () => `<svg class="basket-front" viewBox="0 0 300 140" preserveAspectRatio="none" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round">
+  <path d="M10 22 Q150 52 290 22 L262 132 H38Z" fill="#d9a35f"/>
+  <path d="M22 64 Q150 90 278 64 M32 100 Q150 122 268 100 M86 38 L94 132 M150 44 V132 M214 38 L206 132" fill="none" stroke="#b07a3a" stroke-width="4"/>
+  <path d="M6 20 Q150 54 294 20" fill="none" stroke="${INK}" stroke-width="16"/><path d="M6 20 Q150 54 294 20" fill="none" stroke="#c98b4f" stroke-width="8"/></g></svg>`;
 
-/** Kleines Pony von der Seite (Fortschritt in der Runde). Zeichenfläche 120 × 100. */
-export const ponySvg = (c = '#fff4dc', mane = '#b98cff') => `<svg class="pony-svg" viewBox="0 0 120 100" aria-hidden="true"><g stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
+/** „Gleich viele" als Bild: eine Wippe, die gerade steht, mit je einem Ding auf jeder Seite. */
+export const seesawSvg = (kind = 'apfel') => `<svg class="seesaw" viewBox="0 0 120 100" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M60 58 L42 92 H78Z" fill="#9067e0"/><rect x="6" y="50" width="108" height="10" rx="5" fill="#c27a3e"/>
+  ${thingG(kind, 26, 32, .34, '#ff6b8b')}${thingG(kind, 94, 32, .34, '#ff6b8b')}</g></svg>`;
+
+/** Ein Tuch, das sich über etwas legt (Einer kommt dazu, Auf einen Blick auf Stufe 4). */
+export const clothSvg = () => `<svg viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round">
+  <path d="M8 10 Q100 0 192 10 L196 120 Q180 134 160 122 Q140 136 120 122 Q100 136 80 122 Q60 136 40 122 Q20 134 4 120Z" fill="#9067e0"/>
+  <path d="M40 30 L44 40 L54 42 L46 48 L48 58 L40 52 L32 58 L34 48 L26 42 L36 40Z M150 64 L153 72 L161 73 L155 78 L157 86 L150 82 L143 86 L145 78 L139 73 L147 72Z" fill="#ffd23f" stroke-width="3"/>
+  <circle cx="100" cy="46" r="6" fill="#ffd23f" stroke-width="3"/><circle cx="76" cy="86" r="5" fill="#ffd23f" stroke-width="3"/><circle cx="128" cy="30" r="4" fill="#ffd23f" stroke-width="3"/></g></svg>`;
+
+/** Finger zeigen eine Menge (1–6): eine Hand, bei sechs zwei Hände. */
+export function fingersSvg(n) {
+  const SKIN = '#ffd3a8';
+  const hand = (k, dx = 0) => {
+    // Daumen zählt erst bei fünf; sonst Zeige-, Mittel-, Ring-, kleiner Finger.
+    const fingers = [[34, 22], [46, 14], [58, 18], [70, 28]];
+    const up = Math.min(4, k);
+    let f = '';
+    fingers.forEach(([x, top], i) => {
+      const y = i < up ? top : 46;
+      f += `<rect x="${x + dx - 5.5}" y="${y}" width="11" height="${62 - y}" rx="5.5" fill="${SKIN}"/>`;
+    });
+    const thumb = k >= 5 ? `<path d="M${30 + dx} 72 Q${16 + dx} 62 ${12 + dx} 46" fill="none" stroke="${INK}" stroke-width="15"/><path d="M${30 + dx} 72 Q${16 + dx} 62 ${12 + dx} 46" fill="none" stroke="${SKIN}" stroke-width="6"/>`
+      : `<path d="M${30 + dx} 74 Q${42 + dx} 66 ${52 + dx} 66" fill="none" stroke="${INK}" stroke-width="15"/><path d="M${30 + dx} 74 Q${42 + dx} 66 ${52 + dx} 66" fill="none" stroke="${SKIN}" stroke-width="6"/>`;
+    return `${f}<path d="M${26 + dx} 56 H${78 + dx} V82 Q${78 + dx} 96 ${62 + dx} 96 H${42 + dx} Q${26 + dx} 96 ${26 + dx} 82Z" fill="${SKIN}"/>${thumb}`;
+  };
+  const body = n <= 5 ? hand(n, 0) : hand(5, -6) + hand(n - 5, 94);
+  return `<svg class="fingers-svg" viewBox="0 0 ${n <= 5 ? 100 : 200} 100" aria-hidden="true"><g stroke="${INK}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+}
+
+/** Eine Form zum Erkennen (Kreis, Dreieck, Quadrat, Rechteck, Herz, Stern), gedreht und skaliert. */
+export function shapeSvg(s, color, rot = 0, size = 1) {
+  const r = 38 * size;
+  const star = () => {
+    let d = '';
+    for (let k = 0; k < 10; k++) {
+      const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.45 : r;
+      d += (k ? 'L' : 'M') + (50 + Math.cos(a) * rr).toFixed(1) + ' ' + (52 + Math.sin(a) * rr).toFixed(1);
+    }
+    return `<path d="${d}Z" fill="${color}"/>`;
+  };
+  const SH = {
+    kreis: () => `<circle cx="50" cy="50" r="${r * .92}" fill="${color}"/>`,
+    dreieck: () => `<path d="M50 ${50 - r} L${50 + r * .95} ${50 + r * .7} L${50 - r * .95} ${50 + r * .7}Z" fill="${color}"/>`,
+    quadrat: () => `<rect x="${50 - r * .8}" y="${50 - r * .8}" width="${r * 1.6}" height="${r * 1.6}" fill="${color}"/>`,
+    rechteck: () => `<rect x="${50 - r * 1.05}" y="${50 - r * .55}" width="${r * 2.1}" height="${r * 1.1}" fill="${color}"/>`,
+    herz: () => `<path d="M50 ${50 + r * .9} C${50 - r * 1.6} ${50 - r * .1} ${50 - r * .7} ${50 - r * 1.3} 50 ${50 - r * .4} C${50 + r * .7} ${50 - r * 1.3} ${50 + r * 1.6} ${50 - r * .1} 50 ${50 + r * .9}Z" fill="${color}"/>`,
+    stern: star,
+  };
+  return `<svg class="shape-svg" viewBox="0 0 100 100" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" transform="rotate(${rot} 50 50)">${SH[s]()}</g></svg>`;
+}
+
+/** Die Turmtreppe: fünf Stufen von links unten nach rechts oben, jede mit einer Zahl; eine ist leer. */
+export function stairsSvg(nums, missing) {
+  const W = 96, H = 46;
+  const steps = nums.map((n, k) => {
+    const x = 14 + k * W, top = 290 - (k + 1) * H;
+    const gap = k === missing;
+    return `<g class="stair ${gap ? 'gap' : ''}" style="--k:${k}">
+      <rect x="${x}" y="${top}" width="${W}" height="${290 - top}" fill="#c8d2de"/>
+      <path d="M${x} ${top + 22} H${x + W}" stroke="#9aa7b8" stroke-width="3"/>
+      <rect class="num-card" x="${x + 18}" y="${top - 52}" width="60" height="50" rx="10" fill="${gap ? '#fffaf0' : '#fff'}" ${gap ? 'stroke-dasharray="8 8"' : ''}/>
+      <text x="${x + 48}" y="${top - 14}" text-anchor="middle" font-size="38" font-weight="900" fill="#2f7fd6" stroke="none">${gap ? '' : n}</text>
+    </g>`;
+  }).join('');
+  return `<svg class="stairs-svg" viewBox="0 0 520 300" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round">
+    <path d="M6 292 H514" stroke-width="6"/>${steps}</g></svg>`;
+}
+
+/** Kleines Pony von der Seite (Fortschritt in der Runde). Zeichenfläche 120 × 100. Runde Ohren, Mähne. */
+export const ponySvg = (c = '#fff4dc', mane = '#b98cff') => `<svg class="pony-svg" viewBox="0 0 124 100" aria-hidden="true"><g stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
   <path d="M24 92 V64 M40 92 V66 M76 92 V66 M92 92 V64" stroke-width="9"/>
   <path d="M24 92 V64 M40 92 V66 M76 92 V66 M92 92 V64" stroke="${c}" stroke-width="4"/>
   <path d="M18 50 Q6 60 10 80" fill="none" stroke="${mane}" stroke-width="9"/>
   <ellipse cx="58" cy="58" rx="42" ry="20" fill="${c}"/>
-  <path d="M86 50 Q90 22 100 14 L114 32 Q108 40 98 44 L96 60Z" fill="${c}"/>
-  <path d="M90 22 Q78 30 82 50 Q88 34 98 26" fill="${mane}"/>
-  <path d="M98 14 L96 4 L104 12" fill="${c}"/>
-  <circle cx="103" cy="24" r="2.6" fill="${INK}" stroke="none"/>
+  <path d="M84 52 Q86 26 98 18 Q110 14 116 28 Q120 38 110 44 Q100 46 98 58Z" fill="${c}"/>
+  <ellipse cx="95" cy="14" rx="5" ry="8" fill="${c}" transform="rotate(-12 95 14)"/><ellipse cx="104" cy="12" rx="5" ry="8" fill="${c}" transform="rotate(14 104 12)"/>
+  <path d="M92 18 Q76 26 78 54 Q84 40 88 34 Q86 46 90 52 Q92 36 98 24Z" fill="${mane}"/>
+  <circle cx="106" cy="27" r="2.6" fill="${INK}" stroke="none"/>
 </g></svg>`;
 
 /** Kleine Fahne auf dem Fortschrittsweg. */
@@ -79,8 +152,9 @@ export function stationIcon(id) {
   switch (id) {
     case 'schreib-wege': return box(`${path('M18 60 H102')}${thingG('apfel', 100, 60, .32)}<circle cx="20" cy="60" r="12" fill="#5cc96b"/>`);
     case 'schreib-wellen': return box(path('M12 70 Q36 30 60 70 T108 70'));
-    case 'schreib-formen': return box(`<circle cx="42" cy="46" r="24" fill="#ffd23f"/><path d="M62 98 L84 58 L106 98Z" fill="#ff6b8b"/><rect x="14" y="76" width="34" height="30" fill="#4aa3ff"/>`);
-    case 'zahl-zaehlen': return box(`${thingG('edelstein', 34, 38, .4, '#ff6b8b')}${thingG('edelstein', 82, 38, .4, '#4aa3ff')}${thingG('edelstein', 58, 82, .4, '#5cc96b')}`);
+    case 'schreib-formen': return box(`${path('M60 22 A34 34 0 1 1 59.9 22', '#ff6b8b')}<g transform="rotate(35 84 40)"><rect x="76" y="6" width="16" height="56" rx="3" fill="#ffd23f"/><path d="M76 62 L84 80 L92 62Z" fill="#fff4dc"/><path d="M81 73 L84 80 L87 73Z" fill="${INK}"/></g>`);
+    case 'zahl-zaehlen': return box(`${thingG('edelstein', 30, 34, .36, '#ff6b8b')}${thingG('edelstein', 76, 30, .36, '#4aa3ff')}${thingG('edelstein', 50, 74, .36, '#5cc96b')}
+      <g transform="translate(78 64) rotate(-20) scale(.42)"><path d="M22 62 V14 Q22 4 31 4 Q40 4 40 14 V50 Q42 42 51 43 Q60 44 60 54 Q63 47 71 49 Q79 51 79 60 V88 Q79 112 55 114 H45 Q27 114 22 100 L8 80 Q3 72 9 67 Q16 62 22 70Z" fill="#fff" stroke-width="10"/></g>`);
     case 'zahl-einpacken': return box(`<rect x="10" y="40" width="100" height="56" rx="10" fill="#c27a3e"/>
       ${[0, 1, 2].map(k => `<circle cx="${30 + k * 30}" cy="68" r="11" fill="#7a4a28"/>`).join('')}${thingG('apfel', 30, 66, .26)}${thingG('apfel', 60, 66, .26)}
       <path d="M86 16 Q96 30 90 44" fill="none" stroke-dasharray="4 8"/>`);
@@ -90,7 +164,8 @@ export function stationIcon(id) {
     case 'schreib-name': return box(`<rect x="10" y="34" width="100" height="52" rx="10" fill="#fff4dc"/><path d="M24 48 V72 H38 M48 48 V72 M48 48 H60 M48 60 H58 M48 72 H60 M70 72 V48 L84 72 V48 M92 72 L100 48 L108 72 M95 64 H105" fill="none" stroke="#9067e0" stroke-width="5"/>`);
     case 'zahl-ziffer': return box(`<rect x="12" y="20" width="44" height="64" rx="8" fill="#fff"/><text x="34" y="70" text-anchor="middle" font-size="46" font-weight="900" fill="#4aa3ff" stroke="none">3</text>
       ${thingG('edelstein', 80, 34, .22, '#ff6b8b')}${thingG('edelstein', 98, 56, .22, '#ff6b8b')}${thingG('edelstein', 80, 78, .22, '#ff6b8b')}`);
-    case 'zahl-dazu': return box(`${thingG('apfel', 30, 70, .3)}${thingG('apfel', 58, 70, .3)}<path d="M74 66 H98 M86 54 V78" stroke="#5cc96b" stroke-width="8"/>${thingG('apfel', 92, 30, .3)}`);
+    case 'zahl-dazu': return box(`<path d="M10 70 H110 L102 106 H18Z" fill="#c27a3e"/><path d="M14 84 H106" stroke="#8a5428" stroke-width="4"/>
+      ${thingG('apfel', 36, 64, .3)}${thingG('apfel', 64, 64, .3)}${thingG('apfel', 92, 22, .3)}<path d="M70 18 Q58 22 54 30 M74 30 Q66 36 66 44" fill="none" stroke="#9067e0" stroke-width="4" stroke-dasharray="3 7"/>`);
     case 'zahl-mehr': return box(`<path d="M6 70 H54 L48 104 H12Z" fill="#d9a35f"/><path d="M66 70 H114 L108 104 H72Z" fill="#d9a35f"/>
       ${thingG('apfel', 30, 58, .26)}${thingG('apfel', 78, 58, .26)}${thingG('apfel', 102, 58, .26)}${thingG('apfel', 90, 38, .26)}`);
     case 'wald-farben': return box(`<rect x="10" y="70" width="44" height="36" rx="6" fill="#e8504f"/><rect x="66" y="70" width="44" height="36" rx="6" fill="#4aa3ff"/>
@@ -107,6 +182,20 @@ export function stationIcon(id) {
       <path d="M86 34 H108 L97 70Z" fill="#fff" stroke-dasharray="6 6"/><text x="97" y="58" text-anchor="middle" font-size="20" font-weight="900" fill="#3d2b4a" stroke="none">?</text>`);
     case 'wald-ablauf': return box(`<ellipse cx="26" cy="64" rx="16" ry="21" fill="#fff4dc"/><path d="M48 64 H60 M56 58 L62 64 L56 70" fill="none" stroke-width="4"/>
       <ellipse cx="92" cy="74" rx="18" ry="15" fill="#ffd23f"/><circle cx="96" cy="50" r="12" fill="#ffd23f"/><path d="M106 50 L114 52 L106 55Z" fill="#ff9f43" stroke-width="3"/>`);
+    case 'zahl-treppe': return box(`<path d="M10 106 H110" stroke-width="5"/>${[0, 1, 2].map(k => `<rect x="${12 + k * 32}" y="${82 - k * 24}" width="32" height="${24 + k * 24}" fill="#c8d2de"/><text x="${28 + k * 32}" y="${76 - k * 24}" text-anchor="middle" font-size="22" font-weight="900" fill="#2f7fd6" stroke="none">${k + 1}</text>`).join('')}
+      <rect x="92" y="10" width="20" height="96" fill="#9aa7b8"/><path d="M92 10 V2 H98 V8 H104 V2 H112 V10" fill="#9aa7b8"/>`);
+    case 'zahl-formen': return box(`<circle cx="34" cy="36" r="22" fill="#4aa3ff"/><path d="M84 14 L108 56 H60Z" fill="#ffd23f"/><rect x="18" y="68" width="38" height="38" fill="#ff6b8b"/><path d="M90 66 C66 80 74 100 90 108 C106 100 114 80 90 66Z" fill="#5cc96b" transform="rotate(180 90 87)"/>`);
+    case 'zahl-groesse': return box(`${thingG('krone', 22, 90, .26)}${thingG('krone', 52, 82, .42)}${thingG('krone', 90, 68, .66)}`);
+    case 'wald-raum': return box(`<rect x="14" y="58" width="92" height="12" rx="4" fill="#c27a3e"/><path d="M24 70 V106 M96 70 V106" stroke-width="8"/>
+      ${thingG('krone', 60, 42, .36)}${thingG('apfel', 60, 94, .26)}`);
+    case 'musik-silben': return box(`<ellipse cx="60" cy="52" rx="42" ry="14" fill="#fff4dc"/><path d="M18 52 V88 Q60 108 102 88 V52" fill="#e8504f"/><path d="M18 52 Q60 70 102 52" fill="none"/>
+      <path d="M30 60 L46 96 M60 66 V102 M90 60 L74 96" stroke="#ffd23f" stroke-width="4"/><path d="M86 8 L64 44 M104 18 L76 46" stroke-width="6"/><circle cx="86" cy="8" r="6" fill="#fff"/><circle cx="104" cy="18" r="6" fill="#fff"/>`);
+    case 'musik-reime': return box(`<path d="M20 58 L42 36 L64 58 V90 H20Z" fill="#ff9f43"/><rect x="34" y="68" width="14" height="22" fill="#fff4dc"/>
+      <circle cx="88" cy="82" r="18" fill="#c8d2de"/><circle cx="76" cy="64" r="8" fill="#c8d2de"/><circle cx="100" cy="64" r="8" fill="#c8d2de"/><circle cx="88" cy="84" r="2.5" fill="${INK}" stroke="none"/>
+      <path d="M70 24 Q60 10 50 24" fill="none" stroke="#9067e0" stroke-width="5"/><path d="M48 18 L50 26 L58 22" fill="none" stroke="#9067e0" stroke-width="4"/>`);
+    case 'musik-anlaut': return box(`<path d="M44 26 Q16 26 16 58 Q16 80 30 88 Q34 104 50 102 Q62 100 60 86 Q74 76 74 56 Q74 26 44 26Z" fill="#ffd3a8"/><path d="M34 52 Q34 40 46 40 Q58 40 56 54 Q54 62 46 64" fill="none" stroke-width="4"/>
+      <path d="M84 40 Q96 58 84 76 M94 30 Q114 58 94 86" fill="none" stroke="#9067e0" stroke-width="5"/>`);
+    case 'musik-echo': return box(`${[[30, '#e8504f'], [60, '#ffd23f'], [90, '#4aa3ff']].map(([x, c], k) => `<path d="M${x - 14} ${78 - k * 6} Q${x - 14} ${44 - k * 6} ${x} ${40 - k * 6} Q${x + 14} ${44 - k * 6} ${x + 14} ${78 - k * 6}Z" fill="${c}"/><circle cx="${x}" cy="${84 - k * 6}" r="5" fill="#fff4dc"/><path d="M${x} ${40 - k * 6} V${32 - k * 6}"/>`).join('')}`);
     default: return box('<circle cx="60" cy="60" r="30" fill="#ffd23f"/>');
   }
 }

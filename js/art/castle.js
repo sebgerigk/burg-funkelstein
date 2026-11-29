@@ -43,16 +43,31 @@ const ART = {
       }).join('')}`;
   },
   krone: () => `<g transform="translate(750 126) scale(1)">${thingG('krone', 50, 50, 1)}</g>`,
+  harfe: () => `<g transform="translate(1470 760)"><path d="M-30 0 V-120 Q20 -130 30 -60 Q36 -20 10 0Z" fill="#ffd23f"/><path d="M-30 -120 Q-60 -70 -30 0" fill="none" stroke-width="8"/>
+    ${[-18, -6, 6, 18].map(x => `<path d="M${x} ${-112 + (x + 30) * 0.6} V-4" stroke-width="2.5"/>`).join('')}</g>`,
+  umhang: () => `<path d="M${FIGURE_AT_X - 34} ${FIGURE_AT_Y - 82} Q${FIGURE_AT_X - 60} ${FIGURE_AT_Y - 20} ${FIGURE_AT_X - 48} ${FIGURE_AT_Y + 2} H${FIGURE_AT_X + 48} Q${FIGURE_AT_X + 60} ${FIGURE_AT_Y - 20} ${FIGURE_AT_X + 34} ${FIGURE_AT_Y - 82}Z" fill="#e8504f"/>
+    <g class="cloth"><path d="M${FIGURE_AT_X - 46} ${FIGURE_AT_Y - 4} Q${FIGURE_AT_X} ${FIGURE_AT_Y + 8} ${FIGURE_AT_X + 46} ${FIGURE_AT_Y - 4}" fill="none" stroke="#ffd23f" stroke-width="6"/></g>`,
+  schild: () => `<g transform="translate(722 948)"><path d="M-26 -60 H26 V-30 Q26 -6 0 4 Q-26 -6 -26 -30Z" fill="#4aa3ff"/><path d="M0 -60 V2 M-26 -36 H26" stroke="#ffd23f" stroke-width="6"/></g>`,
+  ball: () => `<g transform="translate(680 960)"><circle r="26" fill="#fff"/><path d="M-26 0 Q0 -14 26 0 Q0 14 -26 0Z" fill="#e8504f"/><path d="M0 -26 Q-12 0 0 26" fill="none" stroke="#4aa3ff" stroke-width="6"/></g>`,
+  kissen: () => `<g transform="translate(1520 960)"><path d="M-56 -10 Q-60 -40 -30 -38 H30 Q60 -40 56 -10 Q60 12 30 10 H-30 Q-60 12 -56 -10Z" fill="#b98cff"/>
+    <path d="M-56 -36 L-66 -44 M56 -36 L66 -44 M-56 12 L-66 20 M56 12 L66 20" stroke-width="5"/>${starAt(0, -14, 12)}</g>`,
+  sterne: () => `<g transform="translate(200 150)"><path d="M20 -50 A52 52 0 1 0 20 54 A40 40 0 1 1 20 -50Z" fill="#ffe27a"/></g>${starAt(330, 110, 14)}${starAt(110, 260, 10)}${starAt(420, 220, 9)}${starAt(1380, 120, 12)}${starAt(1500, 240, 9)}`,
+  laterne: () => `<g transform="translate(270 760)"><path d="M0 0 V-150" stroke-width="8"/><path d="M0 -150 H30" stroke-width="6"/>
+    <g class="cloth"><path d="M30 -150 V-138" stroke-width="3"/><path d="M14 -138 H46 L40 -96 H20Z" fill="#fff6a8"/><path d="M12 -140 H48" stroke-width="6"/><circle cx="30" cy="-116" r="7" fill="#ffb02e" stroke="none"/></g></g>`,
+  schaukel: () => `<g transform="translate(150 960)"><path d="M-70 0 L-50 -190 L50 -190 L70 0 M-50 -190 L-30 0 M50 -190 L30 0" fill="none" stroke="#8a5530" stroke-width="10"/>
+    <g class="cloth"><path d="M-18 -190 V-70 M18 -190 V-70" stroke-width="4"/><rect x="-30" y="-72" width="60" height="12" rx="4" fill="#c27a3e"/></g></g>`,
   fee: () => fairy(1120, 430, 1.3),
   feder: () => `<path d="M806 456 Q846 376 892 364 Q874 420 818 464Z" fill="#fff"/><path d="M812 460 Q846 410 874 380" fill="none" stroke-width="3"/><path d="M806 456 L796 476" stroke-width="5"/>`,
 
+  // Pony mit zwei runden Ohren und Mähne (kein spitzes Horn – sonst sieht es aus wie ein Einhorn)
   pony: () => `<g transform="translate(374 780) scale(1.3)">
     <path d="M24 92 V64 M40 92 V66 M76 92 V66 M92 92 V64" stroke-width="9"/><path d="M24 92 V64 M40 92 V66 M76 92 V66 M92 92 V64" stroke="#fff4dc" stroke-width="4"/>
-    <path d="M18 50 Q6 60 10 80" fill="none" stroke="#ff8fb8" stroke-width="9"/>
+    <path d="M18 50 Q4 60 10 84" fill="none" stroke="${INK}" stroke-width="14"/><path d="M18 50 Q4 60 10 84" fill="none" stroke="#ff8fb8" stroke-width="8"/>
     <ellipse cx="58" cy="58" rx="42" ry="20" fill="#fff4dc"/>
-    <path d="M86 50 Q90 22 100 14 L114 32 Q108 40 98 44 L96 60Z" fill="#fff4dc"/>
-    <path d="M90 22 Q78 30 82 50 Q88 34 98 26" fill="#ff8fb8"/><path d="M98 14 L96 4 L104 12" fill="#fff4dc"/>
-    <circle cx="103" cy="24" r="2.6" fill="${INK}" stroke="none"/></g>`,
+    <path d="M84 52 Q86 26 98 18 Q110 14 116 28 Q120 38 110 44 Q100 46 98 58Z" fill="#fff4dc"/>
+    <ellipse cx="95" cy="14" rx="5" ry="8" fill="#fff4dc" transform="rotate(-12 95 14)"/><ellipse cx="104" cy="12" rx="5" ry="8" fill="#fff4dc" transform="rotate(14 104 12)"/>
+    <path d="M92 18 Q76 26 78 54 Q84 40 88 34 Q86 46 90 52 Q92 36 98 24Z" fill="#ff8fb8"/>
+    <circle cx="106" cy="27" r="2.8" fill="${INK}" stroke="none"/><circle cx="114" cy="38" r="1.6" fill="${INK}" stroke="none"/></g>`,
   hund: () => `<g transform="translate(590 900)">
     <path d="M-34 0 V-26 M-18 0 V-24 M18 0 V-24 M34 0 V-26" stroke-width="9"/><path d="M-34 0 V-26 M-18 0 V-24 M18 0 V-24 M34 0 V-26" stroke="#d9a35f" stroke-width="4"/>
     <path d="M-40 -40 Q-62 -60 -56 -74" fill="none" stroke-width="7"/>
@@ -81,11 +96,15 @@ const ART = {
     <path d="M22 -30 Q40 -40 30 -64 Q22 -82 36 -88" fill="none" stroke-width="15"/><path d="M22 -30 Q40 -40 30 -64 Q22 -82 36 -88" fill="none" stroke="#fff" stroke-width="7"/>
     <path d="M38 -92 L52 -86 L38 -82Z" fill="#ff9f43" stroke-width="3"/><circle cx="36" cy="-90" r="2.4" fill="${INK}" stroke="none"/>
     <path d="M-20 -22 Q-4 -12 12 -24" fill="none" stroke-width="3"/></g>`,
+  // Eule mit Flügeln und Füßen (der Umriss darf nicht wie ein Katzenkopf aussehen)
   eule: () => `<g transform="translate(618 616)">
-    <ellipse cx="0" cy="-24" rx="18" ry="22" fill="#c9915a"/><path d="M-14 -40 L-16 -52 L-6 -44 M14 -40 L16 -52 L6 -44" fill="#c9915a"/>
+    <path d="M-18 -20 Q-34 -6 -24 12 Q-16 2 -14 -8Z M18 -20 Q34 -6 24 12 Q16 2 14 -8Z" fill="#a8703f"/>
+    <ellipse cx="0" cy="-20" rx="18" ry="26" fill="#c9915a"/><ellipse cx="0" cy="-12" rx="10" ry="14" fill="#e8c493" stroke-width="3"/>
+    <path d="M-14 -40 L-16 -52 L-6 -44 M14 -40 L16 -52 L6 -44" fill="#c9915a"/>
     <circle cx="-7" cy="-30" r="6.5" fill="#fff"/><circle cx="7" cy="-30" r="6.5" fill="#fff"/>
     <circle cx="-7" cy="-30" r="2.8" fill="${INK}" stroke="none"/><circle cx="7" cy="-30" r="2.8" fill="${INK}" stroke="none"/>
-    <path d="M-3 -22 L0 -17 L3 -22Z" fill="#ff9f43" stroke-width="2.5"/></g>`,
+    <path d="M-3 -22 L0 -17 L3 -22Z" fill="#ff9f43" stroke-width="2.5"/>
+    <path d="M-8 6 V12 M-11 12 H-5 M8 6 V12 M5 12 H11" stroke="#ff9f43" stroke-width="3"/></g>`,
   igel: () => `<g transform="translate(1310 900)">
     <path d="M-40 0 Q-44 -44 0 -48 Q30 -48 40 -18 L48 -8 L40 0Z" fill="#8a5530"/>
     <path d="M-34 -14 l-10 -8 M-30 -30 l-10 -12 M-16 -40 l-6 -14 M0 -44 l0 -14 M16 -42 l6 -12" stroke-width="5"/>
@@ -96,8 +115,12 @@ const ART = {
     <path d="M8 -72 Q0 -112 12 -112 Q22 -110 20 -74Z M22 -72 Q28 -110 38 -106 Q44 -100 30 -70Z" fill="#eee5f4"/>
     <path d="M12 -78 Q8 -100 13 -104 M28 -76 Q34 -98 37 -100" stroke="#ff9db0" stroke-width="3.5" fill="none"/>
     <circle cx="24" cy="-60" r="2.8" fill="${INK}" stroke="none"/><circle cx="34" cy="-54" r="3" fill="#ff9db0" stroke="none"/></g>`,
-  rose: () => `<g transform="translate(492 760)"><path d="M0 0 V-60" stroke="${GRASS3}" stroke-width="6"/><path d="M0 -30 Q16 -40 22 -30 Q12 -22 0 -30Z" fill="${GRASS3}" stroke-width="3"/>
-    <circle cx="0" cy="-72" r="18" fill="#e8504f"/><path d="M-8 -72 Q0 -84 8 -72 Q0 -64 -8 -72" fill="none" stroke-width="3"/></g>`,
+  // Rose mit Blütenblättern und zwei Blättern (keine runde Scheibe – die sah aus wie ein Lutscher)
+  rose: () => `<g transform="translate(492 760)"><path d="M0 0 V-58" stroke="${GRASS3}" stroke-width="6"/>
+    <path d="M0 -26 Q18 -38 26 -26 Q14 -16 0 -26Z M0 -40 Q-18 -52 -26 -40 Q-14 -30 0 -40Z" fill="${GRASS3}" stroke-width="3"/>
+    <path d="M-20 -70 Q-24 -92 -8 -94 Q0 -104 8 -94 Q24 -92 20 -70 Q14 -54 0 -56 Q-14 -54 -20 -70Z" fill="#e8504f"/>
+    <path d="M-10 -72 Q-12 -86 0 -86 Q12 -86 10 -72 M-4 -76 Q0 -82 4 -76" fill="none" stroke-width="3"/>
+    <path d="M-20 -70 Q-6 -66 0 -56 Q6 -66 20 -70" fill="none" stroke-width="3"/></g>`,
   tulpe: () => `<g transform="translate(1110 760)"><path d="M0 0 V-58" stroke="${GRASS3}" stroke-width="6"/><path d="M0 -20 Q-20 -30 -18 -48 Q-4 -40 0 -24" fill="${GRASS3}" stroke-width="3"/>
     <path d="M-18 -84 L-10 -72 L0 -86 L10 -72 L18 -84 Q20 -56 0 -54 Q-20 -56 -18 -84Z" fill="#ffd23f"/></g>`,
   sonnenblume: () => `<g transform="translate(1260 760)"><path d="M0 0 V-110" stroke="${GRASS3}" stroke-width="7"/><path d="M0 -50 Q-24 -60 -28 -40 Q-14 -34 0 -46" fill="${GRASS3}" stroke-width="3"/>
@@ -128,8 +151,9 @@ export function fairy(x, y, s = 1) {
   </g>`;
 }
 
-/** Wo das Kind steht (vor dem Tor auf der Brücke) und wo die Edelstein-Truhe steht. */
+/** Wo das Kind steht (vor dem Tor auf der Brücke) und wo die Edelstein-Kiste steht. */
 const FIGURE_AT = { x: 800, y: 905 };
+const FIGURE_AT_X = FIGURE_AT.x, FIGURE_AT_Y = FIGURE_AT.y;
 const GEMS_AT = { x: 905, y: 905 };
 
 function gemChest(n) {
@@ -152,7 +176,7 @@ function gemChest(n) {
 export function castleScene({ owned = {}, gems = 0, figure = 'ritter', highlight = null, order = [] }) {
   const ids = order.filter(id => owned[id] && ART[id]);
   return `<svg class="castle-scene" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    ${sky()}${hills(720)}
+    ${sky()}<rect class="night-sky" width="1600" height="760" fill="#1d2550" opacity="0"/>${hills(720)}
     <g ${S}>
       <rect x="0" y="758" width="1600" height="242" fill="#7fd36b" stroke="none"/>
       ${tuft(520, 960)}${tuft(700, 850)}${tuft(1500, 820)}${tuft(1060, 960)}

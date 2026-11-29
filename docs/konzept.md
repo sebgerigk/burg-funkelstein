@@ -461,3 +461,65 @@ Rückmeldung: Manche Vorher-nachher-Bilder ergaben keinen Sinn. Bei der Durchsic
 | Ei | – | Eierschalen liegen am Ende auf dem Boden |
 
 Unverändert: Raupe → Puppe → Schmetterling, Schneemann bauen. Je Stufe weiter 9–10 verschiedene Folgen (`tools/audit.mjs`).
+
+---
+
+## 16. Überarbeitung nach dem QA-Panel (29.11.2026)
+
+Drei Fachleute haben das Spiel geprüft (Berichte in `docs/qa/reports/`: Frühpädagogik, UI/UX für Kinder-Apps, Erzieherin). Umgesetzt wurde alles, was sie gefunden haben – hier die wichtigsten Änderungen.
+
+### Runde (`js/screens/round.js`, `js/engine/level.js`)
+- **Erst zuhören, dann tippen:** Solange Fips eine Aufgabe erklärt, zählt kein Antippen; das Ding wackelt nur kurz. Gilt auch für spätere Anweisungen („Wie viele sind es?", Fips liest ein Muster vor).
+- **Zurück nur durch Gedrückthalten** (1,5 s, ein goldener Ring füllt sich). Der Weg mit Pony beginnt weit rechts vom Knopf; das Pony wiehert, wenn man es antippt. Auf dem Truhen-Bildschirm gibt es keinen Zurück-Knopf.
+- **Stufen:** Schwerer wird es nur, wenn zweimal hintereinander mindestens 4 von 5 Aufgaben **auf Anhieb und ohne Hilfe** klappten. Leichter, wenn zweimal die Hälfte Hilfe brauchte. Hilfe, die nur kam, weil eine Weile nichts passierte, zählt nicht als „schwer". Memory-Hilfe und das Ordnen bei „Wo sind mehr?" zählen als Hilfe. Wer eine Runde nach mindestens zwei Fehlern abbricht, bekommt eine „schwere" Runde gewertet.
+- **Start nach Alter:** Beim allerersten Start fragt eine Karte die Eltern nach dem Alter (3 → Stufe 1, 4 → Stufe 3, 5 → Stufe 4).
+- **Hilfe bringt etwas bei:** Erst zählt Fips mit (oder legt in Reihen, liest vor, trommelt vor), dann leuchtet die Antwort und eine **Zeige-Hand** tippt darauf. Danach kein großes Lob, nur „Ja, da ist es." „Fast!" nur, wenn die Antwort knapp daneben war.
+- **Vormachen:** Beim ersten Besuch einer Station zeigt die Hand die Geste (antippen oder ziehen).
+- Die Hilfe-Uhr läuft erst nach der Ansage und wartet nur auf echte Fortschritte, nicht auf jedes Tippen.
+- **Truhe:** Die Burg pulsiert als Vorschlag, Fips sagt „Zur Burg, noch mal oder weiter?", nach 8 s geht es von selbst in die Burg. „Weiter" zeigt Fußspuren statt eines Hakens. Es gibt immer drei Geschenke (keine Strafe fürs Wiederholen). Brauchte die Runde viel Hilfe, sagt Fips „Das üben wir bald noch mal!" und die Station wird wieder vorgeschlagen.
+- Wer nach zwei geschafften Aufgaben aufhört, findet einen Edelstein in der Burg (nichts geht verloren).
+- Ist die Spielzeit um, darf das Kind sein neues Geschenk in der Burg noch 20 s ansehen.
+- Keine Sprechblasen mehr im Kinderbereich; Fußspuren beginnen am Gebäude; auf der Karte weht ein Fähnchen über dem vorgeschlagenen Ort.
+- Bei „Bewegung reduzieren" laufen keine Endlos-Animationen; der Raumhintergrund steht während der Aufgaben still. Zwischen Antippzielen mindestens etwa 40 px.
+
+### Sprache (`js/content/texts.js`, neue Wortliste `js/content/words.js`)
+Kita-Deutsch: „Tipp auf ein Bild!", „genauso viele", „Was gehört nicht dazu?", „Leg drei Äpfel in die Kiste." Richtige Artikel bei jedem Ding („Eine Krone kommt dazu!", „Ein Hufeisen geht weg!"). Zahlbezogene Rückmeldung („Das sind zwei. Wir brauchen vier."). Buchstaben werden **nie mit dem Namen** gesprochen: „Fahr diesen Buchstaben nach!", danach „So fängt Mond an!" (Selbstlaute: „A wie Apfel!"). Fips benennt Bilder und Bildfolgen („Ei, Küken, Huhn.", „Der Apfel! Er ist kein Tier.").
+
+### Schatzkammer (`js/games/zaehlen.js`)
+- **Wo sind mehr?** Klein fragt nur „mehr". Ab Groß gibt es „gleich viele" an zufälligen Stellen – dann fragt Fips immer „… Oder sind es gleich viele?". Statt „=" eine **Wippe**, die gerade steht; beim ersten Mal „Gleich viele? Dann tipp hier!". Die Dinge liegen im Korb, gleich groß auf beiden Seiten. `tools/audit.mjs` prüft: Wo „gleich" die Antwort sein kann, kommt „gleich" in der Frage vor.
+- **Zählen:** Alle Antwort-Kisten gleich groß. Ab Groß zählt das Kind leise selbst; Stufe 4 bis 20 mit Zahlen.
+- **In die Kiste:** eine Holzkiste mit Fächern, kein „Fertig?" mehr, wenn die Zahl erreicht ist; der grüne Knopf zeigt eine Kiste mit Deckel.
+- **Auf einen Blick:** Würfelbild, Reihe, Finger, durcheinander; auf Stufe 4 ist der Würfel nur kurz zu sehen.
+- **Zahlen kennen** gibt es erst ab Groß: „Wie viele sind das? Tipp auf die Zahl!" / „Das ist die Vier. Wo sind genauso viele?"
+- **Einer kommt dazu:** Ab Groß legt sich ein Tuch über die Kiste – im Kopf weiterzählen.
+- Neu: **Turmtreppe** (welche Zahl fehlt, bis 20), **Formen erkennen** („Wo ist das Dreieck?"), **Groß und klein** (größte, kleinste, ordnen).
+- Im Raum keine Kronen, Münzen oder Edelsteine mehr (das wird gezählt); die Wimpel tragen einen Schlüssel.
+
+### Schreibturm (`js/games/spuren.js`, `js/games/drawing.js`, `js/content/paths.js`)
+- Toleranz je Stufe: Stufe 2 etwa 9 mm, Stufe 3 etwa 7 mm, Stufe 4 etwa 5,5 mm (Kinderfinger sind breit). `tools/drawcheck.mjs` prüft zusätzlich „wie mit drei Jahren" (6 mm daneben): Stufe 2 nimmt das an.
+- Nach drei Fehlversuchen malt Fips mit („Komm, wir malen es zusammen!") – die Aufgabe ist geschafft und zählt als Hilfe. Es wird nie mehr alles gelöscht, nur der Strich, der weit daneben liegt.
+- Stufe 2 und 3 prüfen, ob am Startpunkt angefangen wurde („Fang am Punkt an!").
+- Auf Stufe 1 ist die letzte Aufgabe eine Probe der Stufe 2; nur wenn sie ohne Hilfe klappt, geht es weiter. Daneben tippen auf dem Weg: „Fang bei mir an!"
+- Formen nach dem Alter, in dem Kinder sie abmalen: Klein Linien, Kreis, Ei, Kreuz (+), Bögen, Luftballon, Schneemann, Apfel; Groß Quadrat, Haus, Sonne, Tür, Fahne, Mond, dann Dreieck, Herz, Tanne. Raute, X und Stern in einem Zug sind gestrichen. Schrägen erst ab Groß. Auf Stufe 4 wird nur bei Formen frei gemalt, mit großer Vorlage, die erst im Feld zu sehen ist.
+- **Buchstaben** erst ab Groß: erst die des eigenen Namens, dann A E I O U M L S R N T, dann die übrigen; C Q V X Y J und Umlaute fehlen. Zu jedem Buchstaben ein Bildwort (Banane, Drache, Löwe, Mond, Nuss, Oma, Wal, Zebra …).
+- **Mein Name:** bis zu zwölf Buchstaben, „Lena" in Schulschrift (Kleinbuchstaben aus der Schatzinsel übernommen, `js/content/nameletters.js`) oder „LENA"; É wird E, die Eltern sehen das. Klein: der erste und zwei weitere Buchstaben je Runde.
+
+### Zauberwald (`js/games/wald.js`)
+Farben mit Zeichen auf jedem Stein, zwei Reihen; Stufe 3 Farbwörter mit zehn Farben („Wo ist der orange Stein?"), Stufe 4 nach Farbe **und** Form sortieren. Schatten mit wirklich ähnlichen Umrissen (Rose/Tulpe, Hund/Katze, Ente/Schwan) und deckenden Feldern. Memory Klein 3–4, Groß 6–8 Paare. „Was gehört nicht dazu?" mit Tieren, Blumen und Essen (kein Pilz, keine „Dinge"). Fahnen-Muster mit mindestens zwei ganzen Wiederholungen, Klein nur AB, Fips liest vor. „Was kommt zuerst?" liegt nie schon richtig; Stufe 1: das erste von drei Bildern antippen; Frosch, Raupe, Schneemann erst ab Groß; neu: die Kerze, die abbrennt. Muster und Bildfolgen gehen auch durch Ziehen; Plätze ohne Zahlen, mit Fußspur. Neu: **Auf, unter, neben** („Leg die Krone unter den Tisch!").
+
+### Musikgarten (`js/games/musik.js`) – jetzt gebaut
+**Silben trommeln** (je Silbe ein Schlag, Silbenbögen), **Reime** (Haus – Maus, Rose – Hose …), **Wie fängt es an?** („Was fängt so an wie Mond?" – ohne einzelne Laute, die die Computerstimme nicht kann), **Glocken-Echo** (Folgen nachspielen). Fips nennt alle Bilder, damit jedes Kind dieselben Wörter im Kopf hat.
+
+### Bilder
+Neue Bilder (`js/art/pics.js`). Rose mit Blütenblättern, Pony mit runden Ohren, Eule mit Flügeln und Füßen, Hufeisen bronzefarben. Kuchen von der Seite mit Kerze, Geschenk bleibt dieselbe Schachtel, Schneemann gefüllt im Schnee, eine Hand steckt den Samen. Ritterin mit sichtbarem Zopf und eigener Farbe, verschiedene Hautfarben, neue Figur **Burgkind**. Jede Station hat ein eigenes Bild (kein „+").
+
+### Belohnung
+Gemalte Formen kommen an die **Bilderwand** in der Burg. Bei 8, 16, 24 und 32 Geschenken: **Burgfest** mit Feuerwerk, alle Tiere hüpfen. Neue Geschenke: Umhang, Schild, Ball und Kissen für Fips, Sternenhimmel (Antippen macht Nacht), Laterne, Schaukel, goldene Harfe (erster Besuch im Musikgarten).
+
+### Elternbereich
+Alter, Stufe (mit Beschreibung, die zu den Inhalten passt), Name (Lena/LENA, Hinweis bei Akzenten), Hinweis zu Lauten statt Buchstabennamen, Lautstärke, Geräusche an/aus, „Auch bei Stummschaltung spielen".
+
+### Prüfungen
+`tools/audit.mjs`: neue Regeln (gleich viele nur mit „gleich" in der Frage, Bildfolgen nie schon richtig, Muster mit genug Wiederholungen und eindeutig, klare Gruppen, jeder gesprochene Satz steht in der Clip-Liste). `tools/drawcheck.mjs`: neue Toleranzen, eigene Regel für Buchstaben, Dreijährigen-Test. Alle Stationen auf allen Stufen im Browser durchgespielt.
+
+**Stimme:** Für die neuen Sätze müssen die Clips auf dem Mac neu erzeugt werden (`python3 tools/gen-audio.py`); erst wenn `node tools/check.mjs --release` grün ist, kommt die neue Fassung auf `main`.

@@ -5,7 +5,7 @@
 // Bewertet wird zweierlei:
 //  - Abdeckung: Wie viel der Vorlage hat der Finger getroffen? (Halbe Buchstaben reichen nicht.)
 //  - Genauigkeit: Wie viel vom Gemalten liegt auf der Vorlage? (Kritzeln reicht nicht.)
-// Die Reihenfolge der Striche ist egal – für Drei- und Vierjährige zählt die Form.
+// Die Reihenfolge der Striche ist egal; die Richtung prüft spuren.js (Stufe 2 und 3: „Fang am Punkt an!").
 
 const NUM = /-?\d*\.?\d+(?:e-?\d+)?/g;
 
@@ -126,15 +126,22 @@ export function scoreDrawing(templateStrokes, userStrokes, { tol = 14, normalize
 }
 
 /**
- * Wie streng je Stufe (1 = dünne Punktlinie, 2 = blasser Schatten, 3 = frei im leeren Feld neben der Vorlage).
- * Die Werte sind mit tools/drawcheck.mjs eingestellt: sorgfältig Gemaltes gilt, auch mit Zittern;
- * halb Gemaltes, Gekritzel und andere Buchstaben gelten nicht.
+ * Wie streng je Stufe. Ein Kinderfinger ist etwa 1 cm breit und wandert mit drei Jahren leicht 5–9 mm neben
+ * die Linie – deshalb ist Stufe 2 großzügig (25 Einheiten ≈ 9 mm), Stufe 3 etwas enger, Stufe 4 am engsten.
+ * normalize (verschoben und etwas größer/kleiner gemalt ist in Ordnung) gilt nur beim freien Malen neben der Vorlage.
+ * Die Werte sind mit tools/drawcheck.mjs eingestellt: sorgfältig und auch zittrig Gemaltes gilt;
+ * halb Gemaltes, Gekritzel und andere Formen gelten nicht.
  */
 export const DRAW_RULES = [
   null,
-  { tol: 14, cov: 0.9, worst: 0.8, prec: 0.9, normalize: false },
-  { tol: 15, cov: 0.9, worst: 0.8, prec: 0.9, normalize: false },
-  { tol: 15, cov: 0.9, worst: 0.8, prec: 0.88, normalize: true },
+  { tol: 25, cov: 0.86, worst: 0.75, prec: 0.75 },
+  { tol: 20, cov: 0.88, worst: 0.78, prec: 0.8 },
+  { tol: 16, cov: 0.9, worst: 0.8, prec: 0.85 },
 ];
+// Buchstaben (erst ab Stufe 3) teilen sich viele Striche (E/F, M/N, O/U) – deshalb genauer.
+const LETTER_RULES = [null, null, { tol: 17, cov: 0.9, worst: 0.82, prec: 0.86 }, { tol: 15, cov: 0.9, worst: 0.82, prec: 0.88 }];
+export const letterRule = step => ({ ...LETTER_RULES[Math.max(2, step)], normalize: false });
+/** Regel für eine Aufgabe: beim freien Malen darf die Zeichnung verschoben sein. */
+export const ruleFor = (step, free) => ({ ...DRAW_RULES[step], normalize: !!free });
 
 export const passes = (score, rule) => score.coverage >= rule.cov && score.worst >= rule.worst && score.precision >= rule.prec;

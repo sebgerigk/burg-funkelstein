@@ -16,10 +16,10 @@ const D = (x1, y1, x2, y2) => `M${x1} ${y1} L${x2} ${y2}`;
 
 const WEGE = [
   // Stufe 1: kurze gerade Wege an verschiedenen Stellen
-  [H(80, 110, 290), H(130, 100, 300), H(190, 110, 290), V(130, 50, 210), V(200, 40, 220), V(270, 50, 210), H(130, 160, 340), V(120, 70, 230)],
-  // Stufe 2: lange gerade Wege und erste Schrägen
+  [H(80, 110, 290), H(130, 100, 300), H(190, 110, 290), V(130, 50, 210), V(200, 40, 220), V(270, 50, 210), H(130, 160, 340), V(120, 60, 220)],
+  // Stufe 2: lange gerade Wege und erste Ecken (Schrägen erst mit etwa fünf Jahren, also ab „Groß")
   [H(60, 60, 340), H(130, 50, 350), H(200, 60, 340), V(100, 30, 230), V(200, 30, 230), V(300, 30, 230),
-    D(90, 50, 310, 210), D(90, 210, 310, 50), D(150, 40, 260, 220), D(150, 220, 260, 40)],
+    'M80 50 V210 H320', 'M80 50 H320 V210', 'M320 50 V210 H80', 'M60 80 H200 V200'],
   // Stufe 3: Schrägen, Ecken, Treppen
   [D(50, 60, 350, 200), D(50, 200, 350, 60), 'M80 50 V210 H320', 'M80 210 V50 H320', 'M80 50 H320 V210', 'M320 50 V210 H80',
     'M60 60 H140 V130 H220 V200 H340', 'M60 200 H140 V130 H220 V60 H340', 'M60 200 L140 80 L220 200', 'M80 60 L200 200 L320 60'],
@@ -88,43 +88,40 @@ const rays = (cx, cy, r1, r2) => [0, 90, 180, 270].map(a => {
   const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180);
   return `M${(cx + c * r1).toFixed(0)} ${(cy + s * r1).toFixed(0)} L${(cx + c * r2).toFixed(0)} ${(cy + s * r2).toFixed(0)}`;
 });
-const star = (cx, cy, r) => {
-  const p = [0, 2, 4, 1, 3, 0].map(k => { const a = -Math.PI / 2 + k * 2 * Math.PI / 5; return `${(cx + Math.cos(a) * r).toFixed(0)} ${(cy + Math.sin(a) * r).toFixed(0)}`; });
-  return 'M' + p.join(' L');
-};
 
+// Reihenfolge nach dem Alter, in dem Kinder die Form abmalen können: Linien, Kreis, Kreuz (+) mit 3–4,
+// Quadrat mit 4½–5, Dreieck und Schrägen mit 5. Raute, X und der Stern in einem Zug kommen gar nicht vor.
+// Auf Stufe 1 liegt der breite Weg ganz auf der Karte: alles hält 32 Einheiten Abstand zum Rand.
 export const FORMEN_ITEMS = {
-  kreis: { strokes: [circle(200, 130, 100)], fill: [[0, '#ffd23f']] },
-  kreuz: { strokes: ['M200 30 V230', 'M100 130 H300'], fill: [] },
-  kreuz2: { say: 'kreuz', strokes: ['M130 60 L270 200', 'M270 60 L130 200'], fill: [] },
-  ei: { strokes: ['M200 25 C140 25 125 130 125 165 C125 215 160 240 200 240 C240 240 275 215 275 165 C275 130 260 25 200 25'], fill: [[0, '#fff4dc']] },
-  // Spirale aus Halbkreisen von innen nach außen; die Windungen liegen 60 auseinander (breiter als der Weg)
-  schnecke: { strokes: ['M200 130 A30 30 0 0 1 260 130 A60 60 0 0 1 140 130 A90 90 0 0 1 320 130 A120 120 0 0 1 80 130'], fill: [] },
-  mond: { strokes: ['M230 32 A100 100 0 1 0 230 228 A78 78 0 1 1 230 32'], fill: [[0, '#ffe27a']] },
-  sonne: { strokes: [circle(200, 130, 52), ...rays(200, 130, 86, 124)], fill: [[0, "#ffd23f"]] },
-  ballon: { strokes: [ellipse(200, 95, 62, 75), 'M200 170 Q185 200 205 225 Q215 238 200 250'], fill: [[0, '#ff6b8b']] },
-  schneemann: { strokes: [circle(200, 70, 45), circle(200, 175, 65)], fill: [[0, '#ffffff'], [1, '#ffffff']] },
+  kreis: { strokes: [circle(200, 130, 92)], fill: [[0, '#ffd23f']] },
+  kreuz: { strokes: ['M200 40 V220', 'M110 130 H290'], fill: [] },
+  ei: { strokes: ['M200 40 C150 40 136 128 136 160 C136 204 166 226 200 226 C234 226 264 204 264 160 C264 128 250 40 200 40'], fill: [[0, '#fff4dc']] },
+  bogen: { strokes: ['M90 200 A110 110 0 0 1 310 200'], fill: [] },
+  bogen2: { strokes: ['M100 80 A100 100 0 0 0 300 80'], fill: [] },
+  apfel: { strokes: ['M200 96 C172 74 132 90 136 140 C139 184 172 212 200 196 C228 212 261 184 264 140 C268 90 228 74 200 96', 'M200 96 Q204 66 222 50'], fill: [[0, '#ff5a5a']] },
+  mond: { strokes: ['M236 40 A92 92 0 1 0 236 220 A130 130 0 0 1 236 40'], fill: [[0, '#ffe27a']] },
+  sonne: { strokes: [circle(200, 130, 50), ...rays(200, 130, 78, 112)], fill: [[0, '#ffd23f']] },
+  ballon: { strokes: [ellipse(200, 100, 56, 66), 'M200 166 Q186 190 204 210 Q214 222 200 228'], fill: [[0, '#ff6b8b']] },
+  schneemann: { strokes: [circle(200, 78, 40), circle(200, 170, 56)], fill: [[0, '#ffffff'], [1, '#ffffff']] },
   quadrat: { strokes: ['M125 55 V205 H275 V55 H125'], fill: [[0, '#4aa3ff']] },
-  dreieck: { strokes: ['M200 35 L95 215 H305 L200 35'], fill: [[0, '#ff6b8b']] },
-  rechteck: { strokes: ['M150 30 V230 H250 V30 H150'], fill: [[0, '#c27a3e']] },
-  raute: { strokes: ['M200 25 L290 130 L200 235 L110 130 L200 25'], fill: [[0, '#b98cff']] },
-  haus: { strokes: ['M120 120 V230 H280 V120 H120', 'M105 125 L200 35 L295 125'], fill: [[0, '#f3e6cc']] },
-  fahne: { strokes: ['M140 240 V25', 'M140 30 L280 75 L140 120'], fill: [[1, '#e8504f']] },
-  turm: { strokes: ['M140 240 V80 H160 V50 H190 V80 H210 V50 H240 V80 H260 V240 H140'], fill: [[0, '#f3e6cc']] },
-  stern: { strokes: [star(200, 135, 110)], fill: [] },
-  herz: { strokes: ['M200 230 C120 170 70 120 100 70 C125 30 180 40 200 85 C220 40 275 30 300 70 C330 120 280 170 200 230'], fill: [[0, '#ff6b8b']] },
-  tanne: { strokes: ['M200 25 L120 110 H160 L100 190 H300 L240 110 H280 L200 25', 'M200 190 V240'], fill: [[0, '#5cc96b']] },
+  dreieck: { strokes: ['M200 40 L100 212 H300 L200 40'], fill: [[0, '#ff6b8b']] },
+  rechteck: { strokes: ['M150 36 V224 H250 V36 H150'], fill: [[0, '#c27a3e']] },
+  haus: { strokes: ['M120 120 V224 H280 V120 H120', 'M105 125 L200 40 L295 125'], fill: [[0, '#f3e6cc']] },
+  fahne: { strokes: ['M140 228 V36', 'M140 40 L280 82 L140 124'], fill: [[1, '#e8504f']] },
+  turm: { strokes: ['M140 228 V80 H160 V50 H190 V80 H210 V50 H240 V80 H260 V228 H140'], fill: [[0, '#f3e6cc']] },
+  herz: { strokes: ['M200 226 C120 170 72 122 100 74 C125 36 180 44 200 88 C220 44 275 36 300 74 C328 122 280 170 200 226'], fill: [[0, '#ff6b8b']] },
+  tanne: { strokes: ['M200 36 L122 116 H160 L104 190 H296 L240 116 H278 L200 36', 'M200 190 V228'], fill: [[0, '#5cc96b']] },
 };
 
 export const FORMEN = [
-  ['kreis', 'kreuz', 'kreuz2', 'ei', 'schnecke', 'mond'],
-  ['kreis', 'kreuz2', 'ei', 'schnecke', 'mond', 'sonne', 'ballon', 'schneemann'],
-  ['quadrat', 'dreieck', 'rechteck', 'raute', 'haus', 'sonne', 'ballon', 'schneemann', 'mond', 'ei'],
-  ['haus', 'fahne', 'turm', 'stern', 'herz', 'tanne', 'raute', 'dreieck', 'quadrat', 'sonne'],
+  ['kreis', 'kreuz', 'ei', 'bogen', 'ballon', 'schneemann', 'apfel'],
+  ['kreis', 'kreuz', 'bogen', 'bogen2', 'ballon', 'schneemann', 'apfel', 'sonne'],
+  ['quadrat', 'haus', 'sonne', 'rechteck', 'fahne', 'mond', 'kreuz', 'ballon'],
+  ['dreieck', 'herz', 'tanne', 'turm', 'haus', 'quadrat', 'fahne', 'mond', 'sonne', 'rechteck'],
 ];
 
 export const SPUREN = {
   wege: WEGE.map(list => list.map(one)),
   wellen: WELLEN.map(list => list.map(one)),
-  formen: FORMEN.map(list => list.map(id => ({ ...FORMEN_ITEMS[id], shape: FORMEN_ITEMS[id].say || id, id }))),
+  formen: FORMEN.map(list => list.map(id => ({ ...FORMEN_ITEMS[id], shape: id, id }))),
 };

@@ -20,8 +20,10 @@ async function boot() {
   // Spielzeit zählen und nach Erreichen des Tageslimits freundlich verabschieden.
   // Eine laufende Runde wird nicht unterbrochen: geprüft wird nur beim Wechsel des Bildschirms.
   onScreen(setScreen);
-  setGuard(name => (PLAY_SCREENS.includes(name) && timeIsUp() ? 'pause' : name));
+  // Nach einer Runde darf das Kind sein neues Geschenk in der Burg noch ansehen.
+  setGuard((name, params) => (PLAY_SCREENS.includes(name) && timeIsUp() && !(name === 'castle' && params && params.afterRound) ? 'pause' : name));
   startPlaytime();
+  if (window.__test) window.__go = go;   // nur für die automatischen Durchspiel-Tests
   go('title');
 }
 

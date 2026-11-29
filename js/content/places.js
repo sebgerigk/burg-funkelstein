@@ -1,19 +1,20 @@
 // Die vier Orte im Königreich und ihre Stationen. Reihenfolge = vorgeschlagener Weg.
 // Die ids sind sprechend und bleiben stabil, damit der Spielstand erhalten bleibt,
 // wenn später Stationen dazwischen eingefügt werden.
-// built: false -> auf der Karte als Baustelle zu sehen (kommt in Etappe 2).
-// onlyGross: true -> nur bei Stufe „Groß" zu sehen (kommt in Etappe 3).
+// built: false -> auf der Karte als Baustelle zu sehen.
+// minStep: 2 -> gibt es erst ab „Groß" (etwa vier Jahre): Buchstaben, Ziffern, Zahlen bis 20.
 export const PLACES = {
   schreib: {
     name: 'Schreibturm',
     say: 'Der Schreibturm!',
-    welcome: 'Willkommen im Schreibturm! Tippe auf ein Bild.',
+    welcome: 'Willkommen im Schreibturm! Tipp auf ein Bild.',
     built: true,
     stations: [
       { id: 'schreib-wege', title: 'Drachenwege', game: 'spuren', opts: { kind: 'wege' } },
       { id: 'schreib-wellen', title: 'Wellen und Zinnen', game: 'spuren', opts: { kind: 'wellen' } },
       { id: 'schreib-formen', title: 'Formen malen', game: 'spuren', opts: { kind: 'formen' } },
-      { id: 'schreib-buchstaben', title: 'Buchstaben spuren', game: 'spuren', opts: { kind: 'buchstaben' } },
+      // Buchstaben erst für Vierjährige – mit dem Laut, nicht dem Namen
+      { id: 'schreib-buchstaben', title: 'Buchstaben', game: 'spuren', opts: { kind: 'buchstaben' }, minStep: 2 },
       // Nur zu sehen, wenn die Eltern den Namen eingetragen haben
       { id: 'schreib-name', title: 'Mein Name', game: 'spuren', opts: { kind: 'name' }, needsName: true },
     ],
@@ -21,28 +22,37 @@ export const PLACES = {
   zahl: {
     name: 'Schatzkammer',
     say: 'Die Schatzkammer!',
-    welcome: 'Willkommen in der Schatzkammer! Tippe auf ein Bild.',
+    welcome: 'Willkommen in der Schatzkammer! Tipp auf ein Bild.',
     built: true,
     stations: [
       { id: 'zahl-zaehlen', title: 'Edelsteine zählen', game: 'zaehlen', opts: { kind: 'zaehlen' } },
-      { id: 'zahl-einpacken', title: 'In die Schatulle', game: 'zaehlen', opts: { kind: 'einpacken' } },
+      { id: 'zahl-einpacken', title: 'In die Kiste', game: 'zaehlen', opts: { kind: 'einpacken' } },
       { id: 'zahl-blick', title: 'Auf einen Blick', game: 'zaehlen', opts: { kind: 'blick' } },
-      { id: 'zahl-ziffer', title: 'Zahlen kennen', game: 'zaehlen', opts: { kind: 'ziffer' } },
-      { id: 'zahl-mehr', title: 'Wo sind mehr?', game: 'zaehlen', opts: { kind: 'mehr' } },
+      // Zwei Körbe vergleichen: bei „Klein" gibt es nur die zwei (erst ab „Groß" auch „gleich viele")
+      { id: 'zahl-mehr', title: 'Wo sind mehr?', game: 'zaehlen', opts: { kind: 'mehr' }, minChoices: 2 },
+      { id: 'zahl-groesse', title: 'Groß und klein', game: 'zaehlen', opts: { kind: 'groesse' } },
+      { id: 'zahl-formen', title: 'Formen erkennen', game: 'zaehlen', opts: { kind: 'formen' } },
       { id: 'zahl-dazu', title: 'Einer kommt dazu', game: 'zaehlen', opts: { kind: 'dazu' } },
+      { id: 'zahl-ziffer', title: 'Zahlen kennen', game: 'zaehlen', opts: { kind: 'ziffer' }, minStep: 2 },
+      { id: 'zahl-treppe', title: 'Turmtreppe', game: 'zaehlen', opts: { kind: 'treppe' }, minStep: 2 },
     ],
   },
   musik: {
     name: 'Musikgarten',
     say: 'Der Musikgarten!',
-    welcome: 'Willkommen im Musikgarten!',
-    built: false,
-    stations: [],
+    welcome: 'Willkommen im Musikgarten! Tipp auf ein Bild.',
+    built: true,
+    stations: [
+      { id: 'musik-silben', title: 'Silben trommeln', game: 'musik', opts: { kind: 'silben' } },
+      { id: 'musik-reime', title: 'Reime', game: 'musik', opts: { kind: 'reime' } },
+      { id: 'musik-anlaut', title: 'Wie fängt es an?', game: 'musik', opts: { kind: 'anlaut' } },
+      { id: 'musik-echo', title: 'Glocken-Echo', game: 'musik', opts: { kind: 'echo' } },
+    ],
   },
   wald: {
     name: 'Zauberwald',
     say: 'Der Zauberwald!',
-    welcome: 'Willkommen im Zauberwald! Tippe auf ein Bild.',
+    welcome: 'Willkommen im Zauberwald! Tipp auf ein Bild.',
     built: true,
     stations: [
       { id: 'wald-farben', title: 'Farben sortieren', game: 'wald', opts: { kind: 'farben' } },
@@ -52,6 +62,7 @@ export const PLACES = {
       { id: 'wald-passt', title: 'Was passt nicht?', game: 'wald', opts: { kind: 'passt' } },
       { id: 'wald-muster', title: 'Fahnen-Muster', game: 'wald', opts: { kind: 'muster' } },
       { id: 'wald-ablauf', title: 'Was kommt zuerst?', game: 'wald', opts: { kind: 'ablauf' } },
+      { id: 'wald-raum', title: 'Auf, unter, neben', game: 'wald', opts: { kind: 'raum' } },
     ],
   },
 };

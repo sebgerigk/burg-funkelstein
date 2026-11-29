@@ -4,7 +4,7 @@ import { unlockAudio, sfx } from '../engine/audio.js';
 import { sky, hills, castle, flower, tuft } from '../art/world.js';
 import { fipsSvg } from '../art/fips.js';
 import { ICON } from '../art/icons.js';
-import { storageInfo, getState } from '../engine/storage.js';
+import { storageInfo, getState, settings, setSetting } from '../engine/storage.js';
 
 const letters = word => [...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
 
@@ -24,10 +24,35 @@ register('title', el => {
     <button class="btn gold big start" aria-label="Los geht's">${ICON.play}</button>
     ${info.any ? '' : '<p class="storage-warning">Achtung: Auf diesem Gerät kann der Spielstand nicht gespeichert werden. In den Safari-Einstellungen „Alle Cookies blockieren" ausschalten und nicht im privaten Modus öffnen.</p>'}`;
 
+  const start = () => {
+    const st = getState();
+    go(st.figure && st.introSeen ? 'map' : 'figur');
+  };
   el.querySelector('.start').addEventListener('click', () => {
     unlockAudio();
     sfx('fanfare');
-    const st = getState();
-    go(st.figure && st.introSeen ? 'map' : 'figur');
+    // Beim allerersten Start fragt eine Karte die Eltern nach dem Alter (bestimmt, wo jede Station beginnt).
+    if (settings().alter == null) return askAge();
+    start();
   });
+
+  function askAge() {
+    const card = document.createElement('div');
+    card.className = 'gate age-gate';
+    card.innerHTML = `<div class="gate-card panel">
+      <div class="gate-title">Für Eltern</div>
+      <p class="gate-q">Wie alt ist Ihr Kind?</p>
+      <div class="age-pick">${[3, 4, 5].map(n => `<button class="btn gold" data-n="${n}">${n} Jahre</button>`).join('')}</div>
+      <p class="age-hint">Danach passt sich jede Station von selbst an. Ändern geht im Elternbereich (Zahnrad auf der Karte).</p>
+    </div>`;
+    el.appendChild(card);
+    card.addEventListener('click', e => {
+      const b = e.target.closest('[data-n]');
+      if (!b) return;
+      sfx('tap');
+      setSetting('alter', Number(b.dataset.n));
+      card.remove();
+      start();
+    });
+  }
 });

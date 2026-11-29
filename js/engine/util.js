@@ -72,6 +72,7 @@ export function confetti(n = 60) {
     s.style.animationDuration = 2.2 + Math.random() * 1.6 + 's';
     s.style.setProperty('--rot', (Math.random() * 720 - 360) + 'deg');
     s.style.setProperty('--sway', (Math.random() * 120 - 60) + 'px');
+    s.style.setProperty('--y', Math.round(Math.random() * 90));
     layer.appendChild(s);
   }
   document.body.appendChild(layer);

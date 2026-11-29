@@ -2,12 +2,26 @@
 import { register, go } from '../engine/router.js';
 import { getState, settings, setSetting, resetProgress } from '../engine/storage.js';
 import { stepOf } from '../engine/level.js';
+import { applyAudioSettings } from '../engine/audio.js';
+import { cleanName } from '../games/spuren.js';
 import { lastDays, minutesToday } from '../engine/playtime.js';
 import { PLACES, PLACE_ORDER } from '../content/places.js';
 import { GIFTS } from '../content/castle.js';
 import { ICON } from '../art/icons.js';
 
 const STEP_LABEL = ['Klein 1', 'Klein 2', 'Groß 1', 'Groß 2'];
+
+/** Was der Name in der App wird: „Lena" oder „LENA"; É wird E. Mit Hinweis für die Eltern. */
+function nameNote(raw, caps) {
+  const chars = cleanName(raw);
+  if (!chars.length) return 'Ohne Namen ist die Station nicht zu sehen.';
+  const shown = caps ? chars.join('').toUpperCase() : chars[0].toUpperCase() + chars.slice(1).join('').toLowerCase();
+  const typed = [...String(raw || '')].filter(c => /\p{L}/u.test(c));
+  const notes = [];
+  if (typed.length > 12) notes.push('Es passen höchstens zwölf Buchstaben.');
+  if (typed.some(c => /[ÉÈÊÀÁÂÇÑÓÔÍÚéèêàáâçñóôíú]/.test(c))) notes.push('Buchstaben mit Akzent schreibt Ihr Kind ohne Akzent (É wird E).');
+  return `Ihr Kind schreibt: <b>${shown}</b>. ${notes.join(' ')}`;
+}
 
 register('eltern', el => {
   function render() {
@@ -26,14 +40,34 @@ register('eltern', el => {
       </header>
       <div class="eltern-body">
         <section>
+          <h2>Alter</h2>
+          <p>Bestimmt, wo jede Station beginnt: mit drei ganz leicht, mit vier und fünf etwas schwerer. Danach passt sich jede Station von selbst an.</p>
+          ${seg('alter', [[3, '3 Jahre'], [4, '4 Jahre'], [5, '5 Jahre']])}
+        </section>
+        <section>
           <h2>Stufe</h2>
-          <p>„Klein" passt für etwa Dreijährige (Zählen bis 5, einfache Buchstaben wie I, L, O), „Groß" für Vierjährige (Zählen bis 10, Ziffern, alle Großbuchstaben). Bei „Automatisch" passt sich jede Station von selbst an: nach zwei leichten Runden wird sie schwerer.</p>
+          <p>„Klein" passt für etwa Dreijährige: Zählen bis 6, Linien, Kreis und Kreuz nachfahren, Mengen vergleichen, Farben, Silben und Reime. „Groß" für Vier- und Fünfjährige: Zählen bis 20, Ziffern und Zahlenreihe, „gleich viele", Quadrat, Dreieck und Haus malen, Buchstaben mit ihrem Laut. Bei „Automatisch" passt sich jede Station an: Klappt zweimal fast alles auf Anhieb, wird sie schwerer; braucht Ihr Kind zweimal viel Hilfe, wird sie leichter.</p>
           ${seg('stufe', [['auto', 'Automatisch'], ['klein', 'Klein'], ['gross', 'Groß']])}
         </section>
         <section>
           <h2>Name des Kindes</h2>
-          <p>Für die Station „Mein Name" im Schreibturm: Ihr Kind fährt die Buchstaben seines Namens nach (Großbuchstaben, höchstens acht). Ohne Namen ist die Station nicht zu sehen.</p>
-          <input class="name-input" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="z. B. LENA" value="${(s.name || '').replace(/"/g, '')}">
+          <p>Für die Station „Mein Name" im Schreibturm. Wie in der Schule schreibt Ihr Kind den Namen mit großem Anfangsbuchstaben und dann klein (Lena) – so lernt es ihn gleich richtig. Bei „Klein" kommen pro Runde der erste und zwei weitere Buchstaben dran.</p>
+          <input class="name-input" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="z. B. Lena" value="${(s.name || '').replace(/"/g, '')}">
+          <p class="hint name-note">${nameNote(s.name, s.nameCaps)}</p>
+          ${seg('nameCaps', [['false', 'Lena (Schulschrift)'], ['true', 'LENA (nur große Buchstaben)']])}
+        </section>
+        <section>
+          <h2>Buchstaben</h2>
+          <p>Fips sagt Buchstaben wie in der Schule mit ihrem Laut, nicht mit dem Namen: Nach dem M hört Ihr Kind „So fängt Mond an!" statt „Em". Buchstaben gibt es erst bei „Groß".</p>
+        </section>
+        <section>
+          <h2>Ton</h2>
+          <p>Fips spricht jede Aufgabe – ohne Ton geht es nicht. Geräusche (Klingeln, Fanfare) lassen sich abschalten.</p>
+          ${seg('volume', [['leise', 'Leise'], ['normal', 'Normal'], ['laut', 'Laut']])}
+          <div class="toggles" style="margin-top:10px">
+            <button class="toggle ${s.sounds ? 'on' : ''}" data-flag="sounds">Geräusche</button>
+            <button class="toggle ${s.ignoreMute ? 'on' : ''}" data-flag="ignoreMute">Auch bei Stummschaltung spielen</button>
+          </div>
         </section>
         <section>
           <h2>Spielzeit am Tag</h2>
@@ -43,7 +77,7 @@ register('eltern', el => {
         </section>
         <section>
           <h2>Orte</h2>
-          <p>Ausgeblendete Orte erscheinen nicht auf der Karte. Der Musikgarten wird noch gebaut.</p>
+          <p>Ausgeblendete Orte erscheinen nicht auf der Karte.</p>
           <div class="toggles">${PLACE_ORDER.map(id => `<button class="toggle ${s.places[id] ? 'on' : ''}" data-place="${id}">${PLACES[id].name}${PLACES[id].built ? '' : ' (Baustelle)'}</button>`).join('')}</div>
         </section>
         <section>
@@ -71,19 +105,29 @@ register('eltern', el => {
       const b = e.target.closest('button');
       if (!b) return;
       const key = g.dataset.key;
-      setSetting(key, key === 'limitMin' ? Number(b.dataset.v) : b.dataset.v);
+      const v = b.dataset.v;
+      setSetting(key, key === 'limitMin' || key === 'alter' ? Number(v) : key === 'nameCaps' ? v === 'true' : v);
+      if (key === 'volume') applyAudioSettings();
       render();
     }));
-    el.querySelectorAll('.toggle').forEach(b => b.addEventListener('click', () => {
+    el.querySelectorAll('.toggle[data-flag]').forEach(b => b.addEventListener('click', () => {
+      setSetting(b.dataset.flag, !settings()[b.dataset.flag]);
+      applyAudioSettings();
+      render();
+    }));
+    el.querySelectorAll('.toggle[data-place]').forEach(b => b.addEventListener('click', () => {
       const places = { ...settings().places, [b.dataset.place]: !settings().places[b.dataset.place] };
       setSetting('places', places);
       render();
     }));
     el.querySelector('.figure-again').addEventListener('click', () => go('figur'));
-    el.querySelector('.name-input').addEventListener('change', e => {
-      const name = e.target.value.toUpperCase().replace(/[^A-ZÄÖÜ]/g, '').slice(0, 8);
-      e.target.value = name;
+    const nameInput = el.querySelector('.name-input');
+    nameInput.addEventListener('input', e => { el.querySelector('.name-note').innerHTML = nameNote(e.target.value, settings().nameCaps); });
+    nameInput.addEventListener('change', e => {
+      // Gespeichert wird, was die Eltern tippen; was davon geschrieben wird, steht im Hinweis darunter.
+      const name = e.target.value.trim().slice(0, 16);
       setSetting('name', name);
+      el.querySelector('.name-note').innerHTML = nameNote(name, settings().nameCaps);
     });
     const reset = el.querySelector('.reset');
     reset.addEventListener('click', () => {
