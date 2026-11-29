@@ -145,7 +145,10 @@ register('round', (el, { place, idx }) => {
       if (t !== task || t.over || !alive) return;
     }
     t.answer.classList.add('glow');
-    pointAt(t.answer);
+    // Bei Zieh-Aufgaben zeigt die Hand die ganze Bewegung noch einmal (z. B. Fips über den Weg ziehen).
+    let pts = null;
+    try { pts = t.demo && (typeof t.demo === 'function' ? t.demo() : t.demo); } catch { pts = null; }
+    if (pts && pts.length > 1) runDemo(pts); else pointAt(t.answer);
     fips.say(T.hint);
   }
 

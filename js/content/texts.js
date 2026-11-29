@@ -181,7 +181,7 @@ export const T = {
   muster: 'Welches Fähnchen kommt jetzt?',
   ablauf1: 'Was war ganz am Anfang? Tipp drauf!',
   ablauf2: 'Was war zuerst?',
-  ablauf3: 'Was kommt zuerst? Und dann?',
+  ablauf3: 'Leg die Bilder der Reihe nach!',
   raum: (thing, where) => `Leg ${DER[THINGS[thing].g] === 'der' ? 'den' : DER[THINGS[thing].g]} ${THINGS[thing].one} ${WHERE[where]}!`,
 
   // Musikgarten
