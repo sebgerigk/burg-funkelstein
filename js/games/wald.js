@@ -14,7 +14,7 @@ import { pickAndPlace } from './drag.js';
 
 const ANIMALS = ['pony', 'hund', 'katze', 'huhn', 'ente', 'schwan', 'eule', 'igel', 'hase', 'maus', 'fisch'];
 const FLOWERS = ['rose', 'tulpe', 'sonnenblume'];
-const FOOD = ['apfel', 'banane', 'kuerbis', 'kuchen', 'ei', 'nuss'];
+const FOOD = ['apfel', 'banane', 'kuerbis', 'kuchen', 'ei'];
 // Klare Oberbegriffe, die Kinder kennen: Tiere, Blumen, Essen (keine „Dinge", kein Pilz).
 const GROUPS = { tier: ANIMALS, blume: FLOWERS, essen: FOOD };
 const ALL = [...ANIMALS, ...FLOWERS, ...FOOD, 'krone', 'brunnen', 'haus', 'turm', 'sonne', 'mond'];

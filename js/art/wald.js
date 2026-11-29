@@ -197,9 +197,10 @@ const SEQ_ART = {
     `<rect x="22" y="50" width="76" height="56" rx="3" fill="#4aa3ff"/>${dots(22, 50, 76, 56)}<rect x="22" y="50" width="76" height="56" rx="3" fill="none"/>
      <g transform="rotate(-24 30 40)"><rect x="18" y="30" width="84" height="16" rx="3" fill="#6bb6ff"/></g>
      <path d="M94 108 Q104 96 98 86 Q110 80 106 70" fill="none" stroke="#ffd23f" stroke-width="6"/>`,
-    `${teddy}<rect x="22" y="50" width="76" height="56" rx="3" fill="#4aa3ff"/>${dots(22, 50, 76, 56)}<rect x="22" y="50" width="76" height="56" rx="3" fill="none"/>
-     <g transform="rotate(-24 30 40)"><rect x="18" y="30" width="84" height="16" rx="3" fill="#6bb6ff"/></g>
-     <path d="M94 108 Q104 96 98 86 Q110 80 106 70" fill="none" stroke="#ffd23f" stroke-width="6"/>`,
+    // Der Deckel liegt neben der Schachtel, der Teddy schaut heraus
+    `<g transform="translate(10 0)"><g transform="translate(0 -16)">${teddy}<path d="M44 62 Q60 74 76 62 V70 H44Z" fill="#a8683a"/></g><rect x="22" y="50" width="76" height="56" rx="3" fill="#4aa3ff"/>${dots(22, 50, 76, 56)}<rect x="22" y="50" width="76" height="56" rx="3" fill="none"/></g>
+     <g transform="rotate(-8 18 100)"><rect x="-2" y="94" width="34" height="12" rx="3" fill="#6bb6ff"/></g>
+     <path d="M2 112 Q10 104 18 110" fill="none" stroke="#ffd23f" stroke-width="5"/>`,
   ],
   // Kuchen von der Seite: ganz mit Kerze -> ein Stück fehlt -> nur noch Krümel auf dem Teller
   kuchen: [

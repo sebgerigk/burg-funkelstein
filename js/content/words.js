@@ -32,7 +32,7 @@ export const WORDS = {
   kuerbis: { word: 'Kürbis', g: 'm', syl: ['Kür', 'bis'], cat: 'essen' },
   kuchen: { word: 'Kuchen', g: 'm', syl: ['Ku', 'chen'], cat: 'essen' },
   ei: { word: 'Ei', g: 'n', syl: ['Ei'], cat: 'essen' },
-  nuss: { word: 'Nuss', g: 'f', syl: ['Nuss'], cat: 'essen' },
+
   // Dinge
   krone: { word: 'Krone', g: 'f', syl: ['Kro', 'ne'] },
   edelstein: { word: 'Edelstein', g: 'm', syl: ['E', 'del', 'stein'] },
@@ -50,6 +50,7 @@ export const WORDS = {
   geschenk: { word: 'Geschenk', g: 'n', syl: ['Ge', 'schenk'] },
   mund: { word: 'Mund', g: 'm', syl: ['Mund'] },
   oma: { word: 'Oma', g: 'f', syl: ['O', 'ma'] },
+  nest: { word: 'Nest', g: 'n', syl: ['Nest'] },
 };
 
 const DER = { m: 'der', f: 'die', n: 'das' };
@@ -84,7 +85,7 @@ export const SOUNDS = {
   b: ['banane'],
   l: ['loewe'],
   z: ['zebra'],
-  n: ['nuss'],
+  n: ['nest'],
   r: ['rose'],
 };
 export const soundOf = id => Object.keys(SOUNDS).find(k => SOUNDS[k].includes(id));

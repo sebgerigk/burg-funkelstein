@@ -54,7 +54,7 @@ const ER = { m: 'Er', f: 'Sie', n: 'Es' };
 export const LETTER_WORDS = {
   A: ['Apfel', 'apfel'], B: ['Banane', 'banane'], D: ['Drache', 'drache'], E: ['Ente', 'ente'], F: ['Fahne', 'fahne'],
   G: ['Geschenk', 'geschenk'], H: ['Hund', 'hund'], I: ['Igel', 'igel'], K: ['Katze', 'katze'], L: ['Löwe', 'loewe'],
-  M: ['Mond', 'mond'], N: ['Nuss', 'nuss'], O: ['Oma', 'oma'], P: ['Pony', 'pony'], R: ['Rose', 'rose'],
+  M: ['Mond', 'mond'], N: ['Nest', 'nest'], O: ['Oma', 'oma'], P: ['Pony', 'pony'], R: ['Rose', 'rose'],
   S: ['Sonne', 'sonne'], T: ['Turm', 'turm'], U: ['Uhu', 'uhu'], W: ['Wal', 'wal'], Z: ['Zebra', 'zebra'],
 };
 export const LETTER_LIST = Object.keys(LETTER_WORDS);
