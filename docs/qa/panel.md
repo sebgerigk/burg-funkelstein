@@ -16,4 +16,4 @@ cp docs/konzept.md assets/audio/texts.json <ordner>/
 Jeder Prüfer bekommt: README zuerst lesen, alle Bildschirme 00–08, Abläufe 10–21, jede Station auf Stufe 1 und 4; Code nur lesen; Spiel unter http://localhost:8140 (Playwright). Bericht: Urteil (3–5 Sätze), Befunde nach Schwere (Kritisch/Wichtig/Klein) mit Beleg und konkreter Lösung, was gut ist, was nicht beurteilbar war.
 
 ## Stand
-29.11.2026: erster Durchlauf durch das Nutzungslimit unterbrochen, bevor die Berichte geschrieben waren. Die drei Prüfer können nach dem Zurücksetzen des Limits dort weitermachen, wo sie aufgehört haben (gleiche Sitzung); sonst mit dieser Anleitung neu starten. Nächster Schritt: Berichte zusammenführen, priorisieren, mit dem Auftraggeber abstimmen, dann umsetzen.
+29.11.2026: erster Durchlauf abgeschlossen. Berichte in `reports/`: Frühpädagogik (2 kritisch, 13 wichtig, 11 klein), UI/UX (3 kritisch, 8 wichtig, 14 klein), Erzieherin (2 kritisch, ca. 10 wichtig, 15 klein). Zentrale Befunde am Code nachgeprüft. Nächster Schritt: mit dem Auftraggeber abstimmen, was umgesetzt wird.
