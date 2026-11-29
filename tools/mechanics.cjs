@@ -1,0 +1,83 @@
+// Prüft die Runden-Mechanik im Browser: Tippen während der Ansage, Hilfe nach Wartezeit, Zurück gedrückt halten,
+// Tuch bei „Einer kommt dazu", Stufen-Anpassung. Braucht Playwright und den Testserver (python3 tools/serve.py 8140).
+// Aufruf:  node tools/mechanics.cjs
+const { chromium } = require('playwright');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0;
+const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails++; };
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: { width: 1024, height: 768 } });
+  // Sprechen dauert im Test 2,5 s – so lässt sich „während der Ansage" prüfen
+  await ctx.addInitScript(() => { window.__test = true; Object.defineProperty(window, 'speechSynthesis', { value: { speak(u) { setTimeout(() => u.onend && u.onend(), 2500); }, cancel() {}, getVoices: () => [] }, configurable: true }); });
+  const p = await ctx.newPage();
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8140/'); await p.waitForSelector('.start');
+  await p.evaluate(async () => { const s = await import('./js/engine/storage.js'); s.resetProgress(); const st = s.getState(); st.figure = 'ritter'; st.introSeen = true; st.played = { 'wald-paare': 1, 'zahl-dazu': 1, 'zahl-blick': 1 }; st.settings = { ...s.settings(), alter: 4, limitMin: 0 }; s.save(); });
+  await p.click('.start', { force: true }); await p.waitForSelector('.screen-map');
+  const S = async fn => p.evaluate(fn);
+
+  // 1. Tippen während der Ansage wird nicht gewertet
+  await S(() => { window.__go('round', { place: 'wald', idx: 1 }); });
+  await sleep(300);
+  const listening = await S(() => document.querySelector('.task-area').classList.contains('listening'));
+  ok(listening, 'während der Ansage ist die Aufgabe gesperrt');
+  const wrongBox = await p.$('.shield-card'); const bb = await wrongBox.boundingBox();
+  await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+  await sleep(200);
+  ok(!(await S(() => document.querySelector('.tried, .solved'))), 'Antippen während der Ansage zählt weder richtig noch falsch');
+  await p.waitForFunction(() => !document.querySelector('.task-area.listening'), null, { timeout: 8000 });
+  ok(true, 'nach der Ansage ist die Aufgabe frei');
+
+  // 2. Hilfe nach Wartezeit: 10 s Wiederholung, 20 s Leuchten mit Hand
+  await sleep(21500);
+  const glow = await S(() => !!document.querySelector('.glow'));
+  const hand = await S(() => { const h = document.querySelector('.hand'); return h && !h.hidden && h.classList.contains('tapping'); });
+  ok(glow && hand, 'nach 20 s ohne Tippen leuchtet die Antwort und die Hand zeigt hin');
+  // Richtige Antwort nach Hilfe: ruhige Bestätigung statt Lob
+  await S(() => { const t = window.__t; document.querySelector(`.shield-card[data-k="${t.choices.findIndex(c => c.right)}"]`).click(); });
+  await sleep(300);
+  const said = await S(() => document.querySelector('.fips .bubble span').textContent);
+  ok(/da ist es|das ist es/i.test(said), `nach Hilfe ruhige Bestätigung („${said}")`);
+
+  // 3. Zurück: kurzes Tippen bleibt, Gedrückthalten geht zurück
+  await sleep(1500);
+  await p.click('.back', { force: true }); await sleep(400);
+  ok(await S(() => !!document.querySelector('.screen-round')), 'kurzes Tippen auf Zurück beendet die Runde nicht');
+  const back = await (await p.$('.back')).boundingBox();
+  await p.mouse.move(back.x + back.width / 2, back.y + back.height / 2); await p.mouse.down(); await sleep(1700); await p.mouse.up(); await sleep(400);
+  ok(await S(() => !!document.querySelector('.screen-place')), 'Gedrückthalten (1,5 s) führt zurück zum Ort');
+
+  // 4. Tuch bei „Einer kommt dazu" (Groß)
+  await S(async () => { const s = await import('./js/engine/storage.js'); s.getState().step['zahl-dazu'] = 2; s.save(); window.__go('round', { place: 'zahl', idx: 6 }); });
+  await p.waitForFunction(() => document.querySelector('.show-amount.covered'), null, { timeout: 15000 }).catch(() => {});
+  ok(await S(() => !!document.querySelector('.show-amount.covered')), 'Groß: das Tuch deckt die Kiste zu');
+  await p.waitForSelector('.choices:not([hidden])', { timeout: 15000 }); await sleep(2800);
+  
+  // falsch, falsch -> Tuch geht weg, Fips zählt (Hilfe bringt etwas bei)
+  await S(() => { const t = window.__t; const v = t.options.find(o => o !== t.result); document.querySelector(`.choice[data-v="${v}"]`).click(); });
+  await sleep(2600);
+  await S(() => { const t = window.__t; const v = t.options.find(o => o !== t.result); document.querySelector(`.choice[data-v="${v}"]`).click(); });
+  await p.waitForFunction(() => !document.querySelector('.show-amount.covered'), null, { timeout: 8000 }).catch(() => {});
+  ok(await S(() => !document.querySelector('.show-amount.covered')), 'nach zwei Fehlern nimmt Fips das Tuch weg und zählt');
+  await p.waitForFunction(() => document.querySelector('.glow'), null, { timeout: 20000 }).catch(() => {});
+  ok(await S(() => !!document.querySelector('.glow')), '… danach leuchtet die Antwort');
+
+  // 5. Stufen: zweimal „leicht" -> höher; abgebrochen mit Fehlern -> „schwer"
+  const lv = await S(async () => {
+    const L = await import('./js/engine/level.js'); const s = await import('./js/engine/storage.js');
+    const st = s.getState(); st.step['zahl-blick'] = 0; st.recent['zahl-blick'] = [];
+    const a = L.adapt('zahl-blick', 'e'), b2 = L.adapt('zahl-blick', 'e');
+    st.recent['zahl-blick'] = []; const c = L.adapt('zahl-blick', 'h'), d = L.adapt('zahl-blick', 'h');
+    s.setSetting('stufe', 'klein'); st.step['zahl-ziffer'] = undefined;
+    const vis = L.stationVisible({ id: 'zahl-ziffer', minStep: 2 });
+    s.setSetting('stufe', 'auto');
+    return [a, b2, c, d, vis, L.stepOf('zahl-ziffer')];
+  });
+  ok(lv[0] === 0 && lv[1] === 1, 'zwei leichte Runden: eine Stufe höher');
+  ok(lv[2] === 0 && lv[3] === -1, 'zwei schwere Runden: eine Stufe leichter');
+  ok(lv[4] === false && lv[5] >= 2, '„Zahlen kennen" bei Klein versteckt, sonst ab Stufe 3');
+  console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
+  console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'alle Prüfungen bestanden');
+  await b.close();
+})();

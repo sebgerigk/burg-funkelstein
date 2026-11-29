@@ -409,7 +409,7 @@ function mountDazu(root, t, api) {
   // Klein: Antworten als Mengen (durcheinander, also wirklich zählen); Groß: als Zahlen.
   const choice = v => (t.step >= 2 ? digitCard(v) : cardHtml(v, { color: t.color, layout: 'scatter', thing: t.thing }));
   root.innerHTML = `<div class="look-wrap">
-    <div class="show-amount panel dazu">${frameHtml(slots, t.n, t.thing, t.color)}${t.cover ? `<span class="cloth">${clothSvg()}</span>` : ''}</div>
+    <div class="show-amount panel dazu">${frameHtml(slots, t.n, t.thing, t.color)}${t.cover ? `<span class="tuch">${clothSvg()}</span>` : ''}</div>
     <div class="choices n3" hidden>${t.options.map(v => `<button class="choice card square" data-v="${v}">${choice(v)}</button>`).join('')}</div></div>`;
   const amount = root.querySelector('.show-amount');
   const cells = [...root.querySelectorAll('.show-amount .slot')];
@@ -472,7 +472,7 @@ function cardHtml(v, t) {
 
 function mountBlick(root, t, api) {
   root.innerHTML = `<div class="look-wrap">
-    <div class="die-holder">${'<div class="big-die">' + dieSvg(t.n) + '</div>'}${t.flash ? `<span class="cloth die-cloth">${clothSvg()}</span>` : ''}</div>
+    <div class="die-holder">${'<div class="big-die">' + dieSvg(t.n) + '</div>'}${t.flash ? `<span class="tuch die-tuch">${clothSvg()}</span>` : ''}</div>
     <div class="choices">${t.options.map(v => `<button class="choice card square" data-v="${v}">${cardHtml(v, t)}</button>`).join('')}</div>
   </div>`;
   const holder = root.querySelector('.die-holder');
@@ -491,23 +491,30 @@ function mountBlick(root, t, api) {
 
 /* ---------- Wo sind mehr? ---------- */
 
-/** Dinge liegen als Haufen IM Korb: von unten nach oben, leicht versetzt. */
-function heap(n, jitter) {
+/**
+ * Dinge liegen als Haufen IM Korb: Reihen von unten nach oben, leicht versetzt.
+ * Maße in vmin (Korb innen etwa 34 breit); zurück kommen Prozent des Bereichs (34 × 30 vmin).
+ */
+function heap(n, size, jitter) {
   const out = [];
-  const per = n > 8 ? 5 : n > 4 ? 4 : n;
+  const per = Math.max(2, Math.floor(34 / (size * 1.06)));
   for (let k = 0; k < n; k++) {
     const row = Math.floor(k / per), col = k % per, inRow = Math.min(per, n - row * per);
-    const x = 50 + (col - (inRow - 1) / 2) * 19 + (row % 2 ? 6 : 0) + (Math.random() - 0.5) * jitter;
-    out.push({ x, y: 78 - row * 24 + (Math.random() - 0.5) * jitter * 0.6 });
+    const x = 17 + (col - (inRow - 1) / 2) * size * 1.06 + (row % 2 ? size * 0.3 : 0) + (Math.random() - 0.5) * jitter;
+    const yb = size * 0.5 + row * size * 0.8 + (Math.random() - 0.5) * jitter * 0.5;
+    out.push({ x: (x / 34) * 100, y: 100 - (yb / 30) * 100 });
   }
   return out;
 }
 
 function mountMehr(root, t, api) {
   // Gleich große Dinge auf beiden Seiten – die Größe verrät nichts.
-  const size = Math.max(t.a, t.b) <= 5 ? 8 : 6.6;
+  const max = Math.max(t.a, t.b);
+  const size = max <= 4 ? 10 : max <= 6 ? 8.5 : 7;
+  // Die untere Reihe steckt etwa zu 40 % im Korb (der Korbrand liegt 14 vmin über dem Boden).
+  const bottom = 14 - size * 0.4;
   const side = (n, key) => `<button class="side" data-k="${key}">
-      <span class="apples">${heap(n, t.step >= 2 ? 8 : 4).map((p, i) => `<span class="apple" data-i="${i}" style="left:${p.x}%;top:${p.y}%;--size:${size}vmin">${thingSvg(t.thing, GEM_COLORS[i % GEM_COLORS.length])}</span>`).join('')}</span>
+      <span class="apples" style="bottom:${bottom}vmin">${heap(n, size, t.step >= 2 ? 1.6 : 0.8).map((p, i) => `<span class="apple" data-i="${i}" style="left:${p.x}%;top:${p.y}%;--size:${size}vmin">${thingSvg(t.thing, GEM_COLORS[i % GEM_COLORS.length])}</span>`).join('')}</span>
       <span class="ordered" hidden>${frameHtml(n > 5 ? 10 : 5, n, t.thing, GEM_COLORS[1])}</span>
       ${basketSvg()}${basketFrontSvg()}
     </button>`;

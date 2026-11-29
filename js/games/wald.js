@@ -43,7 +43,14 @@ function makeTasks({ kind }, step) {
   const n = kind === 'farben' && step === 2 ? 5 : COUNT[kind] || 5;
   // Bildfolgen: jede höchstens einmal pro Runde, selten Gesehenes zuerst.
   const order = leastSeenFirst(SEQUENCES, s => 'ablauf:' + s);
-  return Array.from({ length: n }, (_, i) => MAKE[kind](step, i, order));
+  // Nie zweimal hintereinander genau dieselbe Aufgabe
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let t, guard = 0;
+    do t = MAKE[kind](step, i, order); while (out.length && SIG[kind](t) === SIG[kind](out[out.length - 1]) && ++guard < 30);
+    out.push(t);
+  }
+  return out;
 }
 
 const MAKE = {
@@ -449,7 +456,8 @@ function mountRaum(root, t, api) {
   </div>`;
   const scene = root.querySelector('.raum-scene');
   // Stufe 4: das Ding liegt schon irgendwo und muss umgelegt werden.
-  if (t.start) scene.querySelector(`.raum-zone[data-z="${t.start}"]`).insertAdjacentHTML('beforeend', `<span class="raum-in raum-thing">${thingSvg(t.thing, '#4aa3ff')}</span>`);
+  // (Es liegt ÜBER dem Platz, nicht darin – sonst würde Antippen als „hierhin gelegt" zählen.)
+  if (t.start) scene.insertAdjacentHTML('beforeend', `<span class="raum-at z-${t.start}"><button class="raum-thing">${thingSvg(t.thing, '#4aa3ff')}</button></span>`);
   const thing = root.querySelector('.raum-thing');
   const right = scene.querySelector(`.raum-zone[data-z="${t.where}"]`);
   api.setAnswer(right);
@@ -460,7 +468,7 @@ function mountRaum(root, t, api) {
       if (root.classList.contains('solved')) return false;
       if (z.dataset.z !== t.where) { api.wrong({ target: z }); return false; }
       root.classList.add('solved');
-      it.remove();
+      (it.closest('.raum-at') || it).remove();
       z.insertAdjacentHTML('beforeend', `<span class="raum-in">${thingSvg(t.thing, '#4aa3ff')}</span>`);
       sfx('place');
       api.correct({ target: z }).then(() => api.done());

@@ -290,7 +290,7 @@ register('round', (el, { place, idx }) => {
     const wrap = h('<div class="task"></div>');
     area.appendChild(wrap);
     const t = tasks[i];
-    if (window.__test) window.__t = t;   // nur für die automatischen Durchspiel-Tests
+    if (window.__test) { window.__t = t; window.__tn = (window.__tn || 0) + 1; }   // nur für die automatischen Durchspiel-Tests
     task = { prompt: game.prompt(t), wrongs: 0, helped: false, idleHelp: false, demoed: false, answer: null, demo: null, teach: null, over: false, showing: false };
     idleStage = 0;
     const ready = listen(fips.say(task.prompt));

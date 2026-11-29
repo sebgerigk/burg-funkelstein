@@ -15,9 +15,10 @@ export const PICS = {
   loewe: () => `${Array.from({ length: 12 }, (_, k) => { const a = k * 30 * Math.PI / 180; return `<circle cx="${(50 + Math.cos(a) * 30).toFixed(1)}" cy="${(54 + Math.sin(a) * 30).toFixed(1)}" r="14" fill="#c9771f"/>`; }).join('')}
     <circle cx="50" cy="54" r="27" fill="#ffc94a"/><circle cx="30" cy="32" r="7" fill="#ffc94a"/><circle cx="70" cy="32" r="7" fill="#ffc94a"/>
     ${eye(41, 50)}${eye(59, 50)}<path d="M44 60 H56 L50 67Z" fill="#8a5530" stroke-width="3"/><path d="M50 67 Q44 74 38 70 M50 67 Q56 74 62 70" fill="none" stroke-width="3"/>`,
-  mond: () => `<path d="M60 8 A42 42 0 1 0 60 92 A34 34 0 1 1 60 8Z" fill="#ffe27a"/>${eye(38, 44, 2.6)}<path d="M30 60 Q36 64 42 60" fill="none" stroke-width="3"/>`,
-  nuss: () => `<path d="M50 30 Q82 30 82 62 Q82 92 50 92 Q18 92 18 62 Q18 30 50 30Z" fill="#b8793e"/>
-    <path d="M14 42 Q50 8 86 42 Q50 54 14 42Z" fill="#7a4a28"/><path d="M50 18 V8" stroke-width="5"/><path d="M34 60 Q36 78 48 84" fill="none" stroke="#d9a56b" stroke-width="4"/>`,
+  mond: () => `<path d="M60 8 A42 42 0 1 0 60 92 A34 34 0 1 1 60 8Z" fill="#ffc93c"/>${eye(38, 44, 2.6)}<path d="M30 60 Q36 64 42 60" fill="none" stroke-width="3"/>`,
+  // Haselnuss: rund, glänzend braun, heller Fleck unten, kleine Spitze – ohne Hütchen (sonst sieht sie aus wie eine Eichel)
+  nuss: () => `<path d="M50 14 Q56 22 64 26 Q86 36 86 60 Q86 90 50 90 Q14 90 14 60 Q14 36 36 26 Q44 22 50 14Z" fill="#a8683a"/>
+    <path d="M28 76 Q50 90 72 76 Q66 66 50 66 Q34 66 28 76Z" fill="#e8c493" stroke-width="3"/><path d="M32 40 Q28 48 30 56" fill="none" stroke="#d9a56b" stroke-width="5"/>`,
   oma: () => `<circle cx="50" cy="18" r="11" fill="#d9d9e3"/><circle cx="50" cy="56" r="30" fill="${SKIN}"/>
     <path d="M20 54 Q18 24 50 24 Q82 24 80 54 Q70 36 50 36 Q30 36 20 54Z" fill="#d9d9e3"/>
     <circle cx="39" cy="56" r="8" fill="#fff" fill-opacity=".6"/><circle cx="61" cy="56" r="8" fill="#fff" fill-opacity=".6"/><path d="M47 56 H53" stroke-width="3"/>

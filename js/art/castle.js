@@ -51,7 +51,7 @@ const ART = {
   ball: () => `<g transform="translate(680 960)"><circle r="26" fill="#fff"/><path d="M-26 0 Q0 -14 26 0 Q0 14 -26 0Z" fill="#e8504f"/><path d="M0 -26 Q-12 0 0 26" fill="none" stroke="#4aa3ff" stroke-width="6"/></g>`,
   kissen: () => `<g transform="translate(1520 960)"><path d="M-56 -10 Q-60 -40 -30 -38 H30 Q60 -40 56 -10 Q60 12 30 10 H-30 Q-60 12 -56 -10Z" fill="#b98cff"/>
     <path d="M-56 -36 L-66 -44 M56 -36 L66 -44 M-56 12 L-66 20 M56 12 L66 20" stroke-width="5"/>${starAt(0, -14, 12)}</g>`,
-  sterne: () => `<g transform="translate(200 150)"><path d="M20 -50 A52 52 0 1 0 20 54 A40 40 0 1 1 20 -50Z" fill="#ffe27a"/></g>${starAt(330, 110, 14)}${starAt(110, 260, 10)}${starAt(420, 220, 9)}${starAt(1380, 120, 12)}${starAt(1500, 240, 9)}`,
+  sterne: () => `<g transform="translate(200 150)"><path d="M20 -50 A52 52 0 1 0 20 54 A70 70 0 0 1 20 -50Z" fill="#ffd23f"/></g>${starAt(330, 110, 14)}${starAt(110, 260, 10)}${starAt(420, 220, 9)}${starAt(1380, 120, 12)}${starAt(1500, 240, 9)}`,
   laterne: () => `<g transform="translate(270 760)"><path d="M0 0 V-150" stroke-width="8"/><path d="M0 -150 H30" stroke-width="6"/>
     <g class="cloth"><path d="M30 -150 V-138" stroke-width="3"/><path d="M14 -138 H46 L40 -96 H20Z" fill="#fff6a8"/><path d="M12 -140 H48" stroke-width="6"/><circle cx="30" cy="-116" r="7" fill="#ffb02e" stroke="none"/></g></g>`,
   schaukel: () => `<g transform="translate(150 960)"><path d="M-70 0 L-50 -190 L50 -190 L70 0 M-50 -190 L-30 0 M50 -190 L30 0" fill="none" stroke="#8a5530" stroke-width="10"/>

@@ -520,6 +520,6 @@ Gemalte Formen kommen an die **Bilderwand** in der Burg. Bei 8, 16, 24 und 32 Ge
 Alter, Stufe (mit Beschreibung, die zu den Inhalten passt), Name (Lena/LENA, Hinweis bei Akzenten), Hinweis zu Lauten statt Buchstabennamen, Lautstärke, Geräusche an/aus, „Auch bei Stummschaltung spielen".
 
 ### Prüfungen
-`tools/audit.mjs`: neue Regeln (gleich viele nur mit „gleich" in der Frage, Bildfolgen nie schon richtig, Muster mit genug Wiederholungen und eindeutig, klare Gruppen, jeder gesprochene Satz steht in der Clip-Liste). `tools/drawcheck.mjs`: neue Toleranzen, eigene Regel für Buchstaben, Dreijährigen-Test. Alle Stationen auf allen Stufen im Browser durchgespielt.
+`tools/audit.mjs`: neue Regeln (gleich viele nur mit „gleich" in der Frage, Bildfolgen nie schon richtig, Muster mit genug Wiederholungen und eindeutig, klare Gruppen, jeder gesprochene Satz steht in der Clip-Liste). `tools/drawcheck.mjs`: neue Toleranzen, eigene Regel für Buchstaben, Dreijährigen-Test. Neu im Browser (mit Playwright und `tools/serve.py`): `tools/playthrough.cjs` spielt jede Station auf jeder Stufe durch (alle 98 Kombinationen bestanden), `tools/mechanics.cjs` prüft Ansage-Sperre, Hilfe nach Wartezeit, Zurück durch Gedrückthalten, Tuch und Stufen-Anpassung (13 von 13 bestanden).
 
 **Stimme:** Für die neuen Sätze müssen die Clips auf dem Mac neu erzeugt werden (`python3 tools/gen-audio.py`); erst wenn `node tools/check.mjs --release` grün ist, kommt die neue Fassung auf `main`.

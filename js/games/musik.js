@@ -57,12 +57,16 @@ const MAKE = {
   echo(step) {
     const bells = step >= 2 ? 4 : 3;
     const len = [2, 3, 4, 5][step];
-    return Array.from({ length: TASKS }, (_, i) => {
+    const out = [];
+    for (let i = 0; i < TASKS; i++) {
       const l = Math.max(2, len - (i < 2 ? 1 : 0));
       let seq;
-      do seq = Array.from({ length: l }, () => Math.floor(Math.random() * bells)); while (seq.every(x => x === seq[0]));
-      return { kind: 'echo', step, bells, seq };
-    });
+      // nicht nur eine Glocke, und nie dieselbe Folge wie gerade eben
+      do seq = Array.from({ length: l }, () => Math.floor(Math.random() * bells));
+      while (seq.every(x => x === seq[0]) || (out.length && out[out.length - 1].seq.join() === seq.join()));
+      out.push({ kind: 'echo', step, bells, seq });
+    }
+    return out;
   },
 };
 
