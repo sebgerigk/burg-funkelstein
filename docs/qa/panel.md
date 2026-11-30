@@ -11,9 +11,12 @@ Drei unabhängige Prüfer (Unteragenten) begutachten das Spiel anhand eines Prü
 python3 tools/serve.py 8140 &
 node tools/qa-kit.cjs <ordner>/screens
 cp docs/qa/kit-README.md <ordner>/README.md
-cp docs/konzept.md assets/audio/texts.json <ordner>/
+cp docs/konzept.md docs/qa/umsetzung.md assets/audio/texts.json <ordner>/
 ```
+`tools/qa-kit.cjs` nutzt den Testmodus der App (`window.__test`, `window.__go`, `window.__t`): alle Bildschirme, wichtige Momente im Ablauf (20–31) und jede Station auf Stufe 1, 3 und 4.
 Jeder Prüfer bekommt: README zuerst lesen, alle Bildschirme 00–08, Abläufe 10–21, jede Station auf Stufe 1 und 4; Code nur lesen; Spiel unter http://localhost:8140 (Playwright). Bericht: Urteil (3–5 Sätze), Befunde nach Schwere (Kritisch/Wichtig/Klein) mit Beleg und konkreter Lösung, was gut ist, was nicht beurteilbar war.
 
 ## Stand
-29.11.2026: erster Durchlauf abgeschlossen. Berichte in `reports/`: Frühpädagogik (2 kritisch, 13 wichtig, 11 klein), UI/UX (3 kritisch, 8 wichtig, 14 klein), Erzieherin (2 kritisch, ca. 10 wichtig, 15 klein). Zentrale Befunde am Code nachgeprüft. Nächster Schritt: mit dem Auftraggeber abstimmen, was umgesetzt wird.
+29.11.2026: erster Durchlauf abgeschlossen. Berichte in `reports/`: Frühpädagogik (2 kritisch, 13 wichtig, 11 klein), UI/UX (3 kritisch, 8 wichtig, 14 klein), Erzieherin (2 kritisch, ca. 10 wichtig, 15 klein). Zentrale Befunde am Code nachgeprüft. Alles umgesetzt (siehe `umsetzung.md`, `konzept.md` §16), live seit 30.11.2026.
+
+30.11.2026: zweiter Durchlauf mit denselben drei Rollen gestartet. Jeder Prüfer prüft zuerst seine Befunde aus Runde 1 (Berichte jetzt im Paket unter `round1/`) und sucht dann neue. Berichte kommen nach `reports2/`.
