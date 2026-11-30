@@ -397,11 +397,12 @@ svg { display: block; }
 /* Hilfe nach zwei Fehlversuchen: die Punktlinie kommt wieder */
 .draw-mode.g-help .guide path { stroke: #9067e0; stroke-width: 4; stroke-dasharray: 2 11; }
 .draw-frame { fill: none; stroke: #e3d6f6; stroke-width: 3; stroke-dasharray: 10 10; }
-.userink path { fill: none; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.userink path { fill: none; stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
 .userink.fade path, .userink path.fade { opacity: 0; transition: opacity .35s; }
 .clean path { fill: none; stroke-width: 15; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .4s; }
 .drawn .clean path { opacity: 1; }
-.drawn .guide, .drawn .starts { opacity: 0; transition: opacity .3s; }
+.drawn .guide, .drawn .starts, .drawn-own .guide, .drawn-own .starts { opacity: 0; transition: opacity .3s; }
+.start-num.pulse circle { transform-box: fill-box; transform-origin: center; animation: ringPulse .6s ease-in-out 3; }
 .draw-mode .trace-svg { cursor: crosshair; }
 .draw-model { width: 22vmin; padding: 1.4vmin; flex: none; }
 .draw-model svg { width: 100%; height: auto; }

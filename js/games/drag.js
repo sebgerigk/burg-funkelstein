@@ -14,9 +14,13 @@ export function pickAndPlace(root, { items, targets, tryPlace }) {
     if (it) { it.classList.add('lifted'); sfx('tap'); }
   };
 
+  // Immer nur ein Finger zieht; die aufgelegte Hand (großer Kontakt) hebt nichts auf.
+  let busy = null;
+  const palm = e => e.pointerType === 'touch' && ((e.width || 0) > 46 || (e.height || 0) > 46);
   root.addEventListener('pointerdown', e => {
     const it = e.target.closest(items);
-    if (!it) return;
+    if (!it || busy !== null || palm(e)) return;
+    busy = e.pointerId;
     const start = { x: e.clientX, y: e.clientY };
     let dragging = false;
     it.setPointerCapture(e.pointerId);
@@ -26,6 +30,7 @@ export function pickAndPlace(root, { items, targets, tryPlace }) {
       if (dragging) it.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
     };
     const up = ev => {
+      busy = null;
       it.removeEventListener('pointermove', move);
       it.removeEventListener('pointerup', up);
       it.removeEventListener('pointercancel', up);

@@ -16,10 +16,11 @@ import { picSvg } from '../art/wald.js';
 import { fitThumbs } from '../screens/castle.js';
 import { leastSeenFirst, markSeen, seenCount, settings } from '../engine/storage.js';
 import { scoreDrawing, ruleFor, letterRule, passes, samplePath } from './drawing.js';
+import { penInput } from './pen.js';
 
 const TASKS = 5;
 const STEP = 4;          // Abstand der Prüfpunkte entlang des Weges
-const LOOKAHEAD = 8;     // so viele Prüfpunkte darf der Finger vorauseilen
+const LOOKAHEAD = 14;    // so viele Prüfpunkte darf der Finger vorauseilen (schnelle Bewegungen bleiben nicht hängen)
 const GOALS = ['apfel', 'edelstein', 'krone'];
 const MAX_NAME = 12;
 
@@ -125,10 +126,17 @@ const fipsHead = () => `<g class="token-art" stroke="${INK}" stroke-width="2.5" 
   <path d="M-6 8 Q0 13 6 8" fill="none"/></g>`;
 
 const isLetterKind = t => t.kind === 'buchstaben' || t.kind === 'name';
+// Die Farbe der eigenen Linie muss sich vom hellen Papier abheben: helle Füllfarben (Ei, Haus, Turm, Mond)
+// würden fast unsichtbar – dann malt das Kind in Lila.
+const light = c => {
+  const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  return 0.299 * r + 0.587 * g + 0.114 * b > 175;
+};
 function inkColorOf(t) {
   const fills = t.fill || [];
   const firstFill = fills[0] && fills[0][1];
-  return t.kind === 'formen' ? (firstFill && firstFill !== '#ffffff' ? firstFill : '#5cc96b') : isLetterKind(t) ? '#4aa3ff' : '#9067e0';
+  if (t.kind === 'formen') return firstFill && !light(firstFill) ? firstFill : '#9067e0';
+  return isLetterKind(t) ? '#2f7fd6' : '#9067e0';
 }
 const nameRow = t => (t.kind === 'name' ? `<div class="name-row">${t.word.map((L, i) => `<span class="${i < t.index ? 'done' : i === t.index ? 'now' : ''}">${L}</span>`).join('')}</div>` : '');
 const letterPic = t => {
@@ -202,7 +210,8 @@ function mountRoad(root, t, api) {
     }).join('');
   }
 
-  let cur = -1, samples = [], idx = 0, len = 0, active = false, finished = false, toldNext = false, lastOff = 0;
+  let cur = -1, samples = [], idx = 0, len = 0, active = false, finished = false, toldNext = false;
+  let off = null, offCount = 0, lastOff = 0;   // eine Berührung weit weg von Fips
 
   function setStroke(k) {
     cur = k;
@@ -237,13 +246,12 @@ function mountRoad(root, t, api) {
     const p = toSvg(e);
     if (!active) {
       if (dist(p, samples[idx]) > tol * 1.5) {
-        // Daneben angefangen: Fips wackelt mit dem Kopf und sagt, wo es losgeht. Zählt als Fehlversuch.
-        if (down && Date.now() - lastOff > 2500) {
-          lastOff = Date.now();
-          api.wrong({ target: token, say: T.weg_start });
-        }
+        // Weit weg von Fips: erst beim Loslassen entscheiden, ob das ein echter Versuch war (nicht die Hand).
+        if (down) off = { x: p.x, y: p.y, moved: 0 };
+        else if (off) off.moved = Math.max(off.moved, dist(p, off));
         return;
       }
+      off = null;
       active = true;
       token.classList.add('held');
     }
@@ -289,11 +297,23 @@ function mountRoad(root, t, api) {
     api.done();
   }
 
+  // Daneben angefangen: Beim ersten Mal wackelt Fips nur und sagt, wo es losgeht; erst danach zählt es als Fehlversuch.
+  function offTouch() {
+    const o = off;
+    off = null;
+    if (!o || finished || Date.now() - lastOff < 3000) return;
+    lastOff = Date.now();
+    offCount++;
+    if (offCount === 1) { token.classList.remove('cue'); void token.getBBox(); token.classList.add('cue'); sfx('boing'); api.say(T.weg_start); }
+    else api.wrong({ target: token, say: T.weg_start });
+  }
   const end = () => { active = false; token.classList.remove('held'); };
-  svg.addEventListener('pointerdown', e => { svg.setPointerCapture(e.pointerId); track(e, true); });
-  svg.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') track(e, false); });
-  svg.addEventListener('pointerup', end);
-  svg.addEventListener('pointercancel', end);
+  penInput(svg, {
+    down: e => track(e, true),
+    move: e => track(e, false),
+    up: () => { end(); if (off) offTouch(); },
+    cancel: () => { end(); off = null; },
+  });
 
   setStroke(0);
   api.setAnswer(token);
@@ -357,7 +377,7 @@ function mountDraw(root, t, api) {
   api.setDemo(() => screenPoints(svg, strokes[0], 10));
 
   const user = [];       // gemalte Striche (Punktlisten in Einheiten der Zeichenfläche)
-  let cur = null, curPath = null, finished = false, fails = 0;
+  let cur = null, curPath = null, finished = false, fails = 0, judgeTimer = 0, toldStart = false;
 
   function toSvg(e) {
     const pt = svg.createSVGPoint();
@@ -366,7 +386,14 @@ function mountDraw(root, t, api) {
     const p = pt.matrixTransform(svg.getScreenCTM().inverse());
     return { x: p.x, y: p.y };
   }
-  const draw = pts => 'M' + pts.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L');
+  // Weich gezeichnet: Kurven durch die Mitten der Punkte statt einer eckigen Linie
+  const draw = pts => {
+    const f = p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+    if (pts.length < 3) return 'M' + pts.map(f).join(' L');
+    let d = 'M' + f(pts[0]);
+    for (let i = 1; i < pts.length - 1; i++) d += ` Q${f(pts[i])} ${f({ x: (pts[i].x + pts[i + 1].x) / 2, y: (pts[i].y + pts[i + 1].y) / 2 })}`;
+    return d + ' L' + f(pts[pts.length - 1]);
+  };
   const moveDot = (d, rep = 2) => {
     const len = samplePath(d, 5).length * 5;
     if (len > 4) demo.innerHTML = `<circle r="8"><animateMotion dur="${Math.max(1.4, len / 120).toFixed(2)}s" repeatCount="${rep}" path="${d}"/></circle>`;
@@ -402,30 +429,36 @@ function mountDraw(root, t, api) {
     return d(a, e) < d(a, s) && d(b, s) < d(b, e);
   }
 
-  function evaluate() {
+  // Nach jedem Strich: Passt die Form schon, ist es geschafft. Sonst malt das Kind in Ruhe weiter –
+  // nichts verschwindet und niemand redet dazwischen. Erst wenn es eine Weile nicht weitermalt, schaut Fips hin.
+  function afterStroke() {
     const last = user[user.length - 1];
-    // Andersherum gemalt? „Fang am Punkt an!" – der Strich verschwindet, der Punkt zeigt den Weg.
-    if (reversed(last)) {
-      removeStroke(user.length - 1);
-      const k = Math.min(user.length, strokes.length - 1);
-      moveDot(strokes[k], 1);
-      return miss(T.start_punkt);
+    // Andersherum gemalt: einmal je Aufgabe ein Hinweis, der Startpunkt pulsiert. Der Strich bleibt stehen.
+    if (!toldStart && reversed(last)) {
+      toldStart = true;
+      const k = Math.min(user.length - 1, strokes.length - 1);
+      const dot = starts.querySelector(`.start-num[data-k="${k}"]`) || starts.firstElementChild;
+      if (dot) { dot.classList.remove('pulse'); void dot.getBBox(); dot.classList.add('pulse'); }
+      api.say(T.start_punkt);
     }
-    const score = scoreDrawing(strokes, user, rule);
-    if (passes(score, rule)) return success();
-    // Ein Strich weit daneben (nicht beim freien Malen): nur diesen wegnehmen.
-    if (!free && last.length > 6) {
-      const s = scoreDrawing(strokes, [last], rule);
-      if (s.precision < 0.55) { removeStroke(user.length - 1); return miss(); }
-    }
-    // Schon mehr Striche als nötig und immer noch nicht passend: nur den schlechtesten wegnehmen (nie alles).
-    if (user.length >= strokes.length + 2) {
+    if (passes(scoreDrawing(strokes, user, rule), rule)) return success();
+    api.progress();
+    clearTimeout(judgeTimer);
+    judgeTimer = setTimeout(judge, 1600);
+  }
+
+  /** Das Kind hat aufgehört zu malen, und es passt noch nicht: nur, was klar daneben liegt, zählt als Fehlversuch. */
+  function judge() {
+    if (finished || cur || !api.alive()) return;
+    const far = user.map((u, k) => ({ k, p: scoreDrawing(strokes, [u], rule).precision, n: u.length })).filter(x => !free && x.n > 6 && x.p < 0.55);
+    if (far.length) { far.reverse().forEach(x => removeStroke(x.k)); return miss(); }
+    if (user.length >= strokes.length + 3) {
       let worst = 0, worstP = 2;
       user.forEach((u, k) => { const p = scoreDrawing(strokes, [u], rule).precision; if (p < worstP) { worstP = p; worst = k; } });
       removeStroke(worst);
       return miss();
     }
-    api.progress();
+    // Sonst ist es nur noch nicht fertig – die Hilfe nach einer Weile (Fips wiederholt, Punkt leuchtet) genügt.
   }
 
   function miss(say) {
@@ -465,10 +498,12 @@ function mountDraw(root, t, api) {
 
   async function success(guided = false) {
     finished = true;
+    clearTimeout(judgeTimer);
     demo.innerHTML = '';
     markSeen(t.key);
-    ink.classList.add('fade');
-    wrap.classList.add('drawn');
+    // Selbst gemalt: Das eigene Bild bleibt stehen (nur Hilfslinien und Startpunkte gehen weg).
+    // Gemeinsam gemalt: Die saubere Form von Fips bleibt.
+    if (guided) { ink.classList.add('fade'); wrap.classList.add('drawn'); } else wrap.classList.add('drawn-own');
     root.querySelectorAll('.fill').forEach(f => f.classList.add('show'));
     const pic = root.querySelector('.letter-pic');
     if (pic) pic.classList.add('show');
@@ -479,31 +514,38 @@ function mountDraw(root, t, api) {
     api.done();
   }
 
-  svg.addEventListener('pointerdown', e => {
-    if (finished) return;
-    svg.setPointerCapture(e.pointerId);
-    demo.innerHTML = '';
-    cur = [toSvg(e)];
-    curPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    curPath.setAttribute('d', draw(cur) + ` L${cur[0].x + 0.1} ${cur[0].y}`);
-    ink.appendChild(curPath);
+  penInput(svg, {
+    down(e) {
+      if (finished) return;
+      clearTimeout(judgeTimer);
+      demo.innerHTML = '';
+      cur = [toSvg(e)];
+      curPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      curPath.setAttribute('d', `M${cur[0].x} ${cur[0].y} L${cur[0].x + 0.1} ${cur[0].y}`);
+      ink.appendChild(curPath);
+    },
+    move(e) {
+      if (!cur || finished) return;
+      const p = toSvg(e);
+      const q = cur[cur.length - 1];
+      if (Math.hypot(p.x - q.x, p.y - q.y) < 1.5) return;
+      cur.push(p);
+      curPath.setAttribute('d', draw(cur));
+    },
+    up() {
+      if (!cur || finished) return;
+      user.push(cur);
+      cur = null;
+      curPath = null;
+      afterStroke();
+    },
+    // Ungültige Berührung (Hand): der angefangene Strich verschwindet still
+    cancel() {
+      if (curPath) curPath.remove();
+      cur = null;
+      curPath = null;
+    },
   });
-  svg.addEventListener('pointermove', e => {
-    if (!cur || finished) return;
-    const p = toSvg(e);
-    const q = cur[cur.length - 1];
-    if (Math.hypot(p.x - q.x, p.y - q.y) < 2.5) return;
-    cur.push(p);
-    curPath.setAttribute('d', draw(cur));
-  });
-  const end = () => {
-    if (!cur || finished) return;
-    user.push(cur);
-    cur = null;
-    evaluate();
-  };
-  svg.addEventListener('pointerup', end);
-  svg.addEventListener('pointercancel', end);
 }
 
 function mount(root, t, api) {

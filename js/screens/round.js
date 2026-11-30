@@ -77,16 +77,22 @@ register('round', (el, { place, idx }) => {
   pony.addEventListener('click', () => { sfx('whinny'); replay(pony, 'pony-hop'); });
 
   /* ---------- Zurück: gedrückt halten (ein Ring füllt sich) ---------- */
-  let holdTimer = 0;
+  // Ist der Ring voll, geht es erst beim Loslassen zurück – und einen Augenblick später, damit das Loslassen
+  // nicht auf dem nächsten Bildschirm gleich dessen Zurück-Knopf drückt.
+  let holdTimer = 0, holdReady = false;
   const release = () => { clearTimeout(holdTimer); back.classList.remove('holding'); };
   back.addEventListener('pointerdown', e => {
     e.preventDefault();
     back.classList.add('holding');
     clearTimeout(holdTimer);
-    holdTimer = setTimeout(() => { release(); sfx('tap'); go('place', { place }); }, HOLD_MS);
+    holdReady = false;
+    holdTimer = setTimeout(() => { holdReady = true; sfx('tap'); }, HOLD_MS);
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => back.addEventListener(ev, () => {
-    if (back.classList.contains('holding')) { release(); shake(back); }
+    if (!back.classList.contains('holding')) return;
+    release();
+    if (holdReady) { holdReady = false; setTimeout(() => { if (alive) go('place', { place }); }, 120); }
+    else shake(back);
   }));
   // Tastatur und Vorlese-Hilfen: dort zählt der normale Klick (kein Kind tippt so).
   back.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go('place', { place }); });

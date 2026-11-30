@@ -346,10 +346,13 @@ function mountEinpacken(root, t, api) {
     }
   });
 
-  // Antippen legt ein Ding hinein; Ziehen geht auch.
+  // Antippen legt ein Ding hinein; Ziehen geht auch. Immer nur ein Finger, die aufgelegte Hand zählt nicht.
+  let busy = null;
   pile.addEventListener('pointerdown', e => {
     const it = e.target.closest('.item');
-    if (!it || it.classList.contains('placed') || finished) return;
+    if (!it || it.classList.contains('placed') || finished || busy !== null) return;
+    if (e.pointerType === 'touch' && ((e.width || 0) > 46 || (e.height || 0) > 46)) return;
+    busy = e.pointerId;
     const start = { x: e.clientX, y: e.clientY };
     let dragging = false;
     it.setPointerCapture(e.pointerId);
@@ -359,6 +362,7 @@ function mountEinpacken(root, t, api) {
       if (dragging) it.style.translate = `${dx}px ${dy}px`;
     };
     const up = ev => {
+      busy = null;
       it.removeEventListener('pointermove', move);
       it.removeEventListener('pointerup', up);
       it.removeEventListener('pointercancel', up);
