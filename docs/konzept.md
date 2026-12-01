@@ -569,4 +569,26 @@ Bewusst großzügig: Ein kleiner Berg ganz am Anfang oder Ende zählt wie ein An
 
 Rückmeldung: Im Schreibturm folgte die Linie dem Finger oft nicht. Ursache: Jede Berührung, die breiter als 46 Pixel gemeldet wurde, galt als aufgelegte Hand (`js/games/pen.js`, `drag.js`, „In die Kiste" in `zaehlen.js`). Safari auf dem iPad meldet die doppelte, grob gestufte Kontaktgröße von iOS – eine leicht aufgesetzte Fingerkuppe etwa 42 Pixel, ein fest oder flach aufgelegter Finger 63 oder 84 Pixel. So malte ein fest drückender Finger gar nicht, sein Strich verschwand mittendrin, und auch Ziehen und Antippen in „Farben sortieren" und „In die Kiste" konnten ausbleiben.
 
-Jetzt: Die Hand beginnt erst bei 100 Pixeln (eine Grenze für alle drei Stellen, `isPalm` in `pen.js`). Kommen zwei Berührungen fast gleichzeitig, malt die kleinere. Geprüft mit `node tools/touchsize.cjs` (echte Kontaktgrößen über das Chrome-Protokoll): die alte Fassung scheitert an 5 von 6 Prüfungen, die neue besteht alle.
+Jetzt (nach dem QA-Panel, Runde 3, nachgebessert):
+- **Größe:** Sicher die Hand ist erst, was breiter als 100 Pixel ist (`isPalm` in `pen.js`, für alle Stellen).
+- **Bewegung statt Größe:** Eine aufliegende Handkante kann so klein sein wie ein fester Finger. Deshalb gilt beim Malen
+  die Berührung, die sich bewegt: Bewegt sich eine zweite deutlich, während die malende kaum vom Fleck kam, malt die
+  zweite – von ihrem Anfang an (`pen.js`). Beim Ziehen und Antippen (`oneFinger` in `drag.js`, auch „In die Kiste")
+  zieht die erste Berührung, die sich deutlich bewegt; als Antippen zählt, was still lag und kurz war – oder lang,
+  aber allein. Eine Hand, die auf einem Ding liegt, hebt es also nicht auf und blockiert den Finger nicht mehr.
+- **Finger schon während der Ansage:** Bisher wurde eine Berührung, die begann, während Fips noch sprach, ganz
+  verschluckt – die Linie erschien nie, das Ding bewegte sich nicht. Jetzt merkt sich die Runde solche Finger auf
+  Malfläche und Zieh-Dingen (`data-gesture`) und lässt die Geste beginnen, sobald Fips fertig ist (`round.js`).
+  Kurz angetippt und losgelassen zählt weiterhin nicht.
+- **„In die Kiste":** Das gezogene Ding sprang um seine halbe Größe neben den Finger (die CSS-Mitte wurde
+  überschrieben); jetzt bleibt es unter dem Finger.
+
+Geprüft mit `node tools/touchsize.cjs` (echte Kontaktgrößen über das Chrome-Protokoll, 14 Prüfungen): Die
+veröffentlichte Fassung scheitert an 12, die neue besteht alle.
+
+## 20. Buchstabenturm statt Schreibturm (01.12.2026, Konzept)
+
+Der Schreibturm wird zum Buchstabenturm: Buchstaben kennenlernen statt Linien und Formen malen. Erster Vorschlag
+und die drei Berichte des Panels: `docs/qa/round3/`, `docs/qa/reports3/`. Die überarbeitete Fassung:
+`docs/buchstabenturm.md`. Die Laute der Buchstaben entstehen mit `tools/laute.py` (Stimme „Petra (Premium)",
+Anhören, eigene Aufnahme, Paare, Blindtest).

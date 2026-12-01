@@ -107,19 +107,43 @@ register('round', (el, { place, idx }) => {
     return withTimeout(Promise.resolve(promise), 15000).then(() => {
       if (id !== listenId || !alive) return;
       area.classList.remove('listening');
+      adoptHeld();
       const t = area.querySelector('.task');
       if (t) replay(t, 'wake');
       resetIdle();
     });
   }
   const NUDGE = 'button, .item, .gem, .pic-item, .card, .side, .mem-card, .apple, .flag-choice, .seq-card, .drum, .bell';
+  // Wer schon während der Ansage den Finger auf ein Ding oder die Malfläche legt, geht nicht leer aus:
+  // Liegt der Finger noch, wenn Fips fertig ist, beginnt dort das Ziehen oder Malen (früher geschah dann gar nichts).
+  // Ziehen und Malen kennzeichnen ihre Fläche mit data-gesture (drag.js, pen.js).
+  const held = new Map();   // pointerId -> { target, last }
+  const gestureAt = node => {
+    const g = node.closest && node.closest('[data-gesture]');
+    if (!g || !area.contains(g)) return false;
+    return !g.dataset.gesture || !!node.closest(g.dataset.gesture);
+  };
   area.addEventListener('pointerdown', e => {
     if (!area.classList.contains('listening')) return;
     e.stopPropagation();
     e.preventDefault();
     const n = e.target.closest(NUDGE);
     if (n && area.contains(n)) { sfx('tap'); replay(n, 'nudge'); }
+    if (gestureAt(e.target)) held.set(e.pointerId, { target: e.target, last: e });
   }, true);
+  area.addEventListener('pointermove', e => { const k = held.get(e.pointerId); if (k) k.last = e; }, true);
+  ['pointerup', 'pointercancel'].forEach(ev => area.addEventListener(ev, e => held.delete(e.pointerId), true));
+  function adoptHeld() {
+    for (const [pointerId, { target, last: l }] of [...held]) {
+      held.delete(pointerId);
+      if (!target.isConnected || !area.contains(target)) continue;
+      target.dispatchEvent(new PointerEvent('pointerdown', {
+        bubbles: true, cancelable: true, composed: true, pointerId, pointerType: l.pointerType, isPrimary: l.isPrimary,
+        clientX: l.clientX, clientY: l.clientY, screenX: l.screenX, screenY: l.screenY,
+        width: l.width, height: l.height, pressure: l.pressure || 0.5, button: 0, buttons: 1,
+      }));
+    }
+  }
   area.addEventListener('click', e => {
     if (area.classList.contains('listening')) { e.stopPropagation(); e.preventDefault(); }
   }, true);

@@ -8,7 +8,7 @@ import { T, NUM } from '../content/texts.js';
 import { thingSvg, dieSvg, basketSvg, basketFrontSvg, seesawSvg, clothSvg, fingersSvg, shapeSvg, stairsSvg, GEM_COLORS } from '../art/things.js';
 import { PIPS } from '../art/things.js';
 import { leastSeenFirst, markSeen } from '../engine/storage.js';
-import { isPalm } from './pen.js';
+import { oneFinger } from './drag.js';
 
 const KINDS = ['edelstein', 'apfel', 'krone', 'hufeisen'];
 const TASKS = 5;
@@ -354,36 +354,22 @@ function mountEinpacken(root, t, api) {
     }
   });
 
-  // Antippen legt ein Ding hinein; Ziehen geht auch. Immer nur ein Finger, die aufgelegte Hand zählt nicht.
-  let busy = null;
-  pile.addEventListener('pointerdown', e => {
-    const it = e.target.closest('.item');
-    if (!it || it.classList.contains('placed') || finished || busy !== null) return;
-    if (isPalm(e)) return;
-    busy = e.pointerId;
-    const start = { x: e.clientX, y: e.clientY };
-    let dragging = false;
-    it.setPointerCapture(e.pointerId);
-    const move = ev => {
-      const dx = ev.clientX - start.x, dy = ev.clientY - start.y;
-      if (!dragging && Math.hypot(dx, dy) > 12) { dragging = true; it.classList.add('dragging'); }
-      if (dragging) it.style.translate = `${dx}px ${dy}px`;
-    };
-    const up = ev => {
-      busy = null;
-      it.removeEventListener('pointermove', move);
-      it.removeEventListener('pointerup', up);
-      it.removeEventListener('pointercancel', up);
-      it.classList.remove('dragging');
-      if (!dragging) { it.style.translate = ''; put(it); return; }
+  // Antippen legt ein Ding hinein; Ziehen geht auch. Immer nur ein Finger, die aufgelegte Hand zählt nicht (drag.js).
+  // Das Ding ist per CSS mittig gesetzt (translate: -50% -50%) – beim Ziehen bleibt es so unter dem Finger.
+  const free = it => { it.classList.remove('dragging'); it.style.translate = ''; };
+  oneFinger(pile, {
+    items: '.item',
+    canStart: it => !finished && !it.classList.contains('placed'),
+    onDragStart: it => it.classList.add('dragging'),
+    onDrag: (it, dx, dy) => { it.style.translate = `calc(-50% + ${dx}px) calc(-50% + ${dy}px)`; },
+    onTap: it => { if (!finished && !it.classList.contains('placed')) put(it); },
+    onCancel: it => { free(it); it.classList.add('back'); setTimeout(() => it.classList.remove('back'), 300); },
+    onDrop(it, ev) {
+      free(it);
       const r = box.getBoundingClientRect();
       const inside = ev.clientX > r.left - 40 && ev.clientX < r.right + 40 && ev.clientY > r.top - 40 && ev.clientY < r.bottom + 40;
-      it.style.translate = '';
       if (inside) put(it); else { it.classList.add('back'); setTimeout(() => it.classList.remove('back'), 300); }
-    };
-    it.addEventListener('pointermove', move);
-    it.addEventListener('pointerup', up);
-    it.addEventListener('pointercancel', up);
+    },
   });
   redraw();
 }

@@ -1,18 +1,24 @@
 // Malen mit dem Finger auf dem iPad: Es zählt immer nur EIN Finger.
-// Die aufgelegte Hand (großer Kontakt) malt nicht mit, eine zweite Berührung stört den Strich nicht,
+// Die aufgelegte Hand malt nicht mit, eine zweite Berührung stört den Strich nicht,
 // und mit dem Apple Pencil malen die Finger gar nicht (wie in den Notizen).
-// Hat eine Berührung kaum etwas gemalt, wenn ein Finger dazukommt, war sie wohl der Handballen:
-// Dann gilt der neue Finger, und die alte Berührung wird still verworfen.
+// Finger und Hand unterscheiden sich vor allem darin, dass der Finger sich bewegt und die Hand liegt:
+// Bewegt sich eine zweite Berührung deutlich, während die malende kaum vom Fleck kam, war die malende
+// die Hand – dann malt die zweite, von ihrem Anfang an. Die Größe hilft nur bei klar großen Kontakten.
 
-// Ab dieser Kontaktbreite (CSS-Pixel) ist es kein Finger mehr. Safari auf dem iPad meldet die doppelte, grob
+// Ab dieser Kontaktbreite (CSS-Pixel) ist es sicher kein Finger. Safari auf dem iPad meldet die doppelte, grob
 // gestufte Kontaktgröße von iOS: eine leicht aufgesetzte Fingerkuppe etwa 42, ein fest oder flach aufgelegter
-// Kinderfinger 63 oder 84 Pixel. Die Grenze lag früher bei 46 – dann malte ein fest drückender Finger gar nicht,
-// oder sein Strich verschwand mittendrin. Die Hand ist breiter; kommt sie zuerst auf, hilft ohnehin BARELY.
+// Kinderfinger 63 oder 84 Pixel – genauso groß kann aber auch eine aufliegende Handkante sein. Die Grenze lag
+// früher bei 46: Dann malte ein fest drückender Finger gar nicht, oder sein Strich verschwand mittendrin.
 export const PALM = 100;
-const BARELY = 14;        // so wenig (Pixel) hat eine Berührung gemalt, die wahrscheinlich die Hand war
+const BARELY = 14;        // so weit (Pixel, vom Anfang aus) kommt eine aufliegende Hand, auch wenn sie zittert
 
 /** Großer Kontakt: die aufgelegte Hand, kein Finger. */
 export const isPalm = e => e.pointerType === 'touch' && ((e.width || 0) > PALM || (e.height || 0) > PALM);
+const sizeOf = e => Math.max(e.width || 0, e.height || 0);
+const coalesced = e => {
+  const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+  return list.length ? list : [e];
+};
 
 /**
  * el: die Zeichenfläche. Rückrufe bekommen PointerEvents:
@@ -20,21 +26,22 @@ export const isPalm = e => e.pointerType === 'touch' && ((e.width || 0) > PALM |
  * up(e) – der Finger ist ab; cancel(e) – der Strich ist ungültig (Hand, System-Geste).
  */
 export function penInput(el, { down, move, up, cancel }) {
-  let active = null;     // pointerId, der gerade malt
-  let travel = 0, last = null, size = 0;
+  const touches = new Map();   // pointerId -> { x0, y0, size, far, log }
+  let active = null;           // pointerId, der gerade malt
   let penSeen = false;
-  const palm = isPalm;
-  const sizeOf = e => Math.max(e.width || 0, e.height || 0);
+  // Legt ein Kind den Finger schon während Fips' Ansage auf, beginnt der Strich, sobald Fips fertig ist (round.js).
+  el.dataset.gesture = '';
 
-  const start = e => {
-    active = e.pointerId;
-    travel = 0;
-    size = sizeOf(e);
-    last = { x: e.clientX, y: e.clientY };
-    try { el.setPointerCapture(e.pointerId); } catch { /* egal */ }
-    down(e);
+  const resting = id => { const c = touches.get(id); return !c || c.far < BARELY; };
+  const begin = id => {
+    active = id;
+    const [first, ...rest] = touches.get(id).log;
+    down(first);
+    rest.forEach(move);
   };
-  const stop = (e, ok) => {
+  const drop = () => { const old = active; active = null; if (cancel) cancel({ pointerId: old }); };
+  const end = (e, ok) => {
+    touches.delete(e.pointerId);
     if (e.pointerId !== active) return;
     active = null;
     if (ok) up(e); else if (cancel) cancel(e);
@@ -43,26 +50,26 @@ export function penInput(el, { down, move, up, cancel }) {
   el.addEventListener('pointerdown', e => {
     if (e.pointerType === 'pen') penSeen = true;
     if (penSeen && e.pointerType === 'touch') return;
-    if (palm(e)) return;
-    if (active !== null) {
-      // Schon eine Berührung da: Hat sie kaum gemalt und ist die neue nicht größer, war die alte die Hand –
-      // dann malt der neue Finger. Ist die neue größer, ist sie die Hand, die sich gerade ablegt.
-      if (travel < BARELY && sizeOf(e) <= size) { const old = active; active = null; if (cancel) cancel({ pointerId: old }); start(e); }
-      return;
-    }
-    start(e);
+    if (isPalm(e)) return;
+    touches.set(e.pointerId, { x0: e.clientX, y0: e.clientY, size: sizeOf(e), far: 0, log: [e] });
+    try { el.setPointerCapture(e.pointerId); } catch { /* egal */ }
+    if (active === null) { begin(e.pointerId); return; }
+    // Schon eine Berührung da, die kaum vom Fleck kam: Ist die neue nicht größer, war die alte die Hand.
+    if (resting(active) && sizeOf(e) <= touches.get(active).size) { drop(); begin(e.pointerId); }
   });
   el.addEventListener('pointermove', e => {
-    if (e.pointerId !== active) return;
-    // Wird der Kontakt groß (die Hand legt sich ab), ist der Strich ungültig.
-    if (palm(e)) { stop(e, false); return; }
-    const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
-    for (const ev of list.length ? list : [e]) {
-      travel += Math.hypot(ev.clientX - last.x, ev.clientY - last.y);
-      last = { x: ev.clientX, y: ev.clientY };
-      move(ev);
+    const c = touches.get(e.pointerId);
+    if (!c) return;
+    // Wird der Kontakt groß (die Hand legt sich ab), zählt er nicht mehr.
+    if (isPalm(e)) { end(e, false); return; }
+    for (const ev of coalesced(e)) {
+      c.far = Math.max(c.far, Math.hypot(ev.clientX - c.x0, ev.clientY - c.y0));
+      if (c.log.length < 400) c.log.push(ev);
+      if (e.pointerId === active) move(ev);
     }
+    // Die andere Berührung bewegt sich, die malende liegt: Die malende war die Hand.
+    if (active !== null && e.pointerId !== active && c.far >= BARELY && resting(active)) { drop(); begin(e.pointerId); }
   });
-  el.addEventListener('pointerup', e => stop(e, true));
-  el.addEventListener('pointercancel', e => stop(e, false));
+  el.addEventListener('pointerup', e => end(e, true));
+  el.addEventListener('pointercancel', e => end(e, false));
 }

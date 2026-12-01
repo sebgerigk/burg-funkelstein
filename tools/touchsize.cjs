@@ -1,4 +1,9 @@
-// Echte Kontaktgrößen wie auf dem iPad: Fingerkuppe Radius 21 (42 px), fester Kinderfinger Radius 31 (62 px), Hand Radius 60 (120 px)
+// Berührungen wie auf dem iPad, über das Chrome-Protokoll mit echter Kontaktgröße.
+// Safari meldet die doppelte, grob gestufte Größe von iOS: Fingerkuppe 42 px (Radius 21), fester Kinderfinger 62 px
+// (Radius 31), flacher Finger oder Handkante 84 px (Radius 42), Handballen 120 px (Radius 60).
+// Geprüft wird: fester Finger tippt, zieht und malt; die Hand daneben stört nicht (auch wenn sie so klein ist wie ein
+// Finger); ein Finger, der schon während Fips' Ansage aufliegt, zählt danach; das gezogene Ding bleibt unter dem Finger.
+// Aufruf: node tools/touchsize.cjs [url]   (Server: python3 tools/serve.py 8140)
 const { chromium } = require('playwright');
 const base = process.argv[2] || 'http://localhost:8140/';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -7,7 +12,8 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
-  await ctx.addInitScript(() => { window.__test = true; Object.defineProperty(window, 'speechSynthesis', { value: { speak(u) { setTimeout(() => u.onend && u.onend(), 300); }, cancel() {}, getVoices: () => [] }, configurable: true }); });
+  // Sprechen dauert window.__speakMs (Standard 300 ms je Satz)
+  await ctx.addInitScript(() => { window.__test = true; Object.defineProperty(window, 'speechSynthesis', { value: { speak(u) { setTimeout(() => u.onend && u.onend(), window.__speakMs || 300); }, cancel() {}, getVoices: () => [] }, configurable: true }); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const cdp = await ctx.newCDPSession(p);
@@ -17,57 +23,140 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
   await p.evaluate(async () => { const s = await import('./js/engine/storage.js'); s.resetProgress(); const st = s.getState(); st.figure = 'ritter'; st.introSeen = true; st.played = { 'wald-farben': 1, 'zahl-einpacken': 1, 'schreib-formen': 1 }; st.settings = { ...s.settings(), alter: 3, limitMin: 0 }; s.save(); });
   await p.click('.start', { force: true }); await p.waitForSelector('.screen-map');
   const idle = () => p.waitForFunction(() => !document.querySelector('.task-area.listening'), null, { timeout: 15000 });
+  const listening = () => p.waitForFunction(() => !!document.querySelector('.task-area.listening'), null, { timeout: 15000 });
   const center = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+  const centerAll = sel => p.evaluate(s => [...document.querySelectorAll(s)].map(e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }), sel);
   async function tap(pt, r) { await touch('touchStart', [F(pt.x, pt.y, r)]); await sleep(60); await touch('touchEnd', []); await sleep(250); }
   async function drag(a, z, r, extra = []) {
     await touch('touchStart', [...extra, F(a.x, a.y, r)]);
-    for (let k = 1; k <= 12; k++) await touch('touchMove', [...extra, F(a.x + (z.x - a.x) * k / 12, a.y + (z.y - a.y) * k / 12, r)]);
-    if (extra.length) await touch('touchEnd', extra); await touch('touchEnd', []); await sleep(300);
+    for (let k = 1; k <= 12; k++) await touch('touchMove', [...extra.map((h, j) => ({ ...h, x: h.x + ((k + j) % 3) - 1 })), F(a.x + (z.x - a.x) * k / 12, a.y + (z.y - a.y) * k / 12, r)]);
+    if (extra.length) await touch('touchEnd', extra); else await touch('touchEnd', []);
+    await sleep(300);
   }
-  // 1. Farben sortieren: Stein ziehen und Stein antippen + Kiste antippen, fester Finger
-  await p.evaluate(async () => { const s = await import('./js/engine/storage.js'); s.getState().step['wald-farben'] = 0; s.save(); window.__go('round', { place: 'wald', idx: 0 }); });
-  await idle();
+  const startRound = (station, place, idx, step = 0) => p.evaluate(([st, pl, i, s0]) => import('./js/engine/storage.js').then(s => { s.getState().step[st] = s0; s.save(); window.__go('round', { place: pl, idx: i }); }), [station, place, idx, step]);
+  const binSel = () => p.evaluate(() => { const g = document.querySelector('.gem:not(.placed)'); return `.color-chest[data-c="${g.dataset.c}"][data-r="${g.dataset.r}"]`; });
+  const placedGems = () => p.$$eval('.gem.placed', l => l.length);
+
+  // ---------- Farben sortieren ----------
+  await startRound('wald-farben', 'wald', 0); await idle();
   if (await p.$('.gem')) {
-    const binSel = () => p.evaluate(() => { const g = document.querySelector('.gem:not(.placed)'); return `.color-chest[data-c="${g.dataset.c}"][data-r="${g.dataset.r}"]`; });
-    let n0 = await p.$$eval('.gem.placed', l => l.length);
+    let n0 = await placedGems();
     await drag(await center('.gem:not(.placed)'), await center(await binSel()), 31);
-    ok((await p.$$eval('.gem.placed', l => l.length)) === n0 + 1, 'Farben: Stein mit festem Finger (62 px) in die Kiste ziehen');
-    n0 = await p.$$eval('.gem.placed', l => l.length);
+    ok((await placedGems()) === n0 + 1, 'Farben: Stein mit festem Finger (62 px) in die Kiste ziehen');
+    n0 = await placedGems();
     const bin = await binSel();
     await tap(await center('.gem:not(.placed)'), 31); await tap(await center(bin), 31);
-    ok((await p.$$eval('.gem.placed', l => l.length)) === n0 + 1, 'Farben: Stein und Kiste mit festem Finger antippen');
+    ok((await placedGems()) === n0 + 1, 'Farben: Stein und Kiste mit festem Finger antippen');
+    // Die Handkante (84 px) liegt auf einem anderen Stein, der Finger zieht
+    const gems = await centerAll('.gem:not(.placed)');
+    if (gems.length >= 2) {
+      n0 = await placedGems();
+      const handOn = { ...F(gems[gems.length - 1].x, gems[gems.length - 1].y, 42, 7) };
+      await touch('touchStart', [handOn]); await sleep(150);
+      await drag(gems[0], await center(await binSel()), 31, [handOn]);
+      await touch('touchEnd', []); await sleep(300);
+      ok((await placedGems()) === n0 + 1, 'Farben: Handkante (84 px) liegt auf einem Stein, der Finger zieht einen anderen – gilt');
+    }
   } else console.log('- Farben: andere Aufgabenart, übersprungen');
-  // 2. In die Kiste: ein Ding antippen
-  await p.evaluate(async () => { const s = await import('./js/engine/storage.js'); s.getState().step['zahl-einpacken'] = 0; s.save(); window.__go('round', { place: 'zahl', idx: 1 }); });
-  await idle();
+
+  // ---------- In die Kiste ----------
+  await startRound('zahl-einpacken', 'zahl', 1); await idle();
+  const filled = () => p.$$eval('.slot.filled', l => l.length);
   await tap(await center('.pile .item:not(.placed)'), 31);
-  ok((await p.$$eval('.slot.filled', l => l.length)) === 1, 'In die Kiste: Ding mit festem Finger antippen');
-  // 3. Formen malen (Stufe 2): fester Finger, dann mit aufgelegter Hand
+  ok((await filled()) === 1, 'In die Kiste: Ding mit festem Finger antippen');
+  // Das gezogene Ding bleibt unter dem Finger
+  {
+    const a = await center('.pile .item:not(.placed)');
+    await touch('touchStart', [F(a.x, a.y, 31)]);
+    for (let k = 1; k <= 6; k++) await touch('touchMove', [F(a.x + k * 10, a.y - k * 8, 31)]);
+    await sleep(80);
+    const c = await center('.pile .item.dragging');
+    const off = c ? Math.hypot(c.x - (a.x + 60), c.y - (a.y - 48)) : 999;
+    await touch('touchEnd', []); await sleep(400);
+    ok(off < 6, `In die Kiste: gezogenes Ding bleibt unter dem Finger (Abstand ${off.toFixed(0)} px)`);
+  }
+  // Die Hand liegt auf dem letzten Ding, der Finger tippt das erste an
+  {
+    const items = await centerAll('.pile .item:not(.placed)');
+    const before = await filled();
+    const handOn = F(items[items.length - 1].x, items[items.length - 1].y, 42, 7);
+    await touch('touchStart', [handOn]); await sleep(200);
+    await touch('touchStart', [handOn, F(items[0].x, items[0].y, 31)]); await sleep(80);
+    await touch('touchEnd', [handOn]); await sleep(1300);
+    await touch('touchEnd', []); await sleep(400);
+    ok((await filled()) === before + 1, 'In die Kiste: Hand liegt auf einem Ding, Finger tippt ein anderes – genau eins kommt hinein');
+  }
+
+  // ---------- Formen malen ----------
   const templ = () => p.evaluate(() => { const svg = document.querySelector('.trace-svg'); const m = svg.getScreenCTM(); return [...svg.querySelectorAll('.guide path')].map(path => { const L = path.getTotalLength(), pts = []; for (let l = 0; l <= L; l += 6) { const q = path.getPointAtLength(l); pts.push({ x: m.a * q.x + m.c * q.y + m.e, y: m.b * q.x + m.d * q.y + m.f }); } return pts; }); });
-  async function drawShape(r, palm) {
+  const solved = async before => (await p.evaluate(() => window.__tn)) !== before || !!(await p.$('.drawn-own'));
+  async function drawShape(r, hand) {
     const before = await p.evaluate(() => window.__tn);
+    let j = 0;
+    const jit = h => ({ ...h, x: h.x + ((j++ % 5) - 2), y: h.y + ((j % 3) - 1) });
     for (const pts of await templ()) {
-      const extra = palm ? [palm] : [];
-      if (palm) { await touch('touchStart', [palm]); await sleep(40); }
+      if (hand) { await touch('touchStart', [hand]); for (let k = 0; k < 6; k++) { await touch('touchMove', [jit(hand)]); await sleep(40); } }
+      const extra = hand ? [hand] : [];
       await touch('touchStart', [...extra, F(pts[0].x, pts[0].y, r)]);
-      for (const q of pts) await touch('touchMove', [...extra, F(q.x, q.y, r)]);
-      if (extra.length) await touch('touchEnd', extra); await touch('touchEnd', []); await sleep(250);
+      for (const q of pts) await touch('touchMove', [...extra.map(jit), F(q.x, q.y, r)]);
+      if (hand) await touch('touchEnd', extra);
+      await touch('touchEnd', []); await sleep(250);
     }
     await sleep(1200);
-    return (await p.evaluate(() => window.__tn)) !== before || !!(await p.$('.drawn-own'));
+    return solved(before);
   }
-  await p.evaluate(async () => { const s = await import('./js/engine/storage.js'); s.getState().step['schreib-formen'] = 1; s.save(); window.__go('round', { place: 'schreib', idx: 2 }); });
-  await idle();
+  const nextShape = async () => { await p.waitForFunction(() => !document.querySelector('.drawn-own'), null, { timeout: 10000 }).catch(() => {}); await idle(); };
+  await startRound('schreib-formen', 'schreib', 2, 1); await idle();
   ok(await drawShape(31), 'Formen malen: fester Finger (62 px) malt die Form');
-  await p.waitForFunction(() => !document.querySelector('.drawn-own'), null, { timeout: 10000 }).catch(() => {}); await idle();
+  await nextShape();
   const r0 = await p.evaluate(() => document.querySelector('.trace-svg').getBoundingClientRect().toJSON());
-  const palm = { x: r0.right - 60, y: r0.bottom - 40, radiusX: 60, radiusY: 60, id: 2 };
-  ok(await drawShape(42, palm), 'Formen malen: flacher Finger (84 px), Hand (120 px) liegt auf');
-  await p.waitForFunction(() => !document.querySelector('.drawn-own'), null, { timeout: 10000 }).catch(() => {}); await idle();
-  const strokes0 = await p.$$eval('.userink path', l => l.length);
-  await touch('touchStart', [palm]); for (let k = 0; k < 8; k++) await touch('touchMove', [{ ...palm, x: palm.x - k * 6 }]); await touch('touchEnd', []); await sleep(400);
-  ok((await p.$$eval('.userink path', l => l.length)) === strokes0, 'Formen malen: die Hand allein malt nichts');
+  ok(await drawShape(42, { x: r0.right - 60, y: r0.bottom - 40, radiusX: 60, radiusY: 60, id: 2 }), 'Formen malen: flacher Finger (84 px), Handballen (120 px) liegt auf');
+  await nextShape();
+  ok(await drawShape(21, { x: r0.right - 60, y: r0.bottom - 40, radiusX: 42, radiusY: 42, id: 2 }), 'Formen malen: Handkante (84 px) liegt zuerst und zittert, Fingerkuppe (42 px) malt');
+  await nextShape();
+  ok(await drawShape(42, { x: r0.right - 60, y: r0.bottom - 40, radiusX: 31, radiusY: 31, id: 2 }), 'Formen malen: Handkante kleiner als der Finger (62 gegen 84 px) – der bewegte Finger malt');
+  await nextShape();
+  {
+    const strokes0 = await p.$$eval('.userink path', l => l.length);
+    const hand = { x: r0.right - 60, y: r0.bottom - 40, radiusX: 60, radiusY: 60, id: 2 };
+    await touch('touchStart', [hand]); for (let k = 0; k < 8; k++) await touch('touchMove', [{ ...hand, x: hand.x - k * 6 }]); await touch('touchEnd', []); await sleep(400);
+    ok((await p.$$eval('.userink path', l => l.length)) === strokes0, 'Formen malen: der Handballen allein malt nichts');
+  }
+
+  // ---------- Finger liegt schon während der Ansage ----------
+  await p.evaluate(() => { window.__speakMs = 1500; });
+  await startRound('zahl-einpacken', 'zahl', 1); await listening();
+  {
+    const a = await center('.pile .item:not(.placed)');
+    const z = await center('.crate');
+    await touch('touchStart', [F(a.x, a.y, 31)]);
+    await idle(); await sleep(100);
+    for (let k = 1; k <= 12; k++) await touch('touchMove', [F(a.x + (z.x - a.x) * k / 12, a.y + (z.y - a.y) * k / 12, 31)]);
+    await touch('touchEnd', []); await sleep(400);
+    ok((await filled()) === 1, 'In die Kiste: Finger liegt schon während der Ansage auf einem Ding und zieht danach – gilt');
+  }
+  await startRound('schreib-formen', 'schreib', 2, 1); await listening();
+  {
+    const [pts] = await templ();
+    await touch('touchStart', [F(pts[0].x, pts[0].y, 31)]);
+    await idle(); await sleep(100);
+    for (const q of pts.slice(1)) await touch('touchMove', [F(q.x, q.y, 31)]);
+    await sleep(50);
+    const inked = await p.$$eval('.userink path', l => l.length);
+    await touch('touchEnd', []); await sleep(400);
+    ok(inked >= 1, 'Formen malen: Finger liegt schon während der Ansage auf und malt danach – die Linie erscheint');
+  }
+  {
+    // Kurz während der Ansage angetippt und losgelassen: zählt nicht (nur Wackeln)
+    await startRound('zahl-einpacken', 'zahl', 1); await listening();
+    await tap(await center('.pile .item:not(.placed)'), 31);
+    await idle(); await sleep(300);
+    ok((await filled()) === 0, 'In die Kiste: während der Ansage angetippt und losgelassen – zählt nicht');
+  }
+  await p.evaluate(() => { window.__speakMs = 300; });
+
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} fehlgeschlagen` : 'alle bestanden');
   await b.close();
+  process.exit(fails ? 1 : 0);
 })();
