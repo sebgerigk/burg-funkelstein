@@ -722,7 +722,7 @@ svg { display: block; }
 .wall-pic { background: #fff; border: .6vmin solid #8a5530; border-radius: 1vmin; padding: 1vmin; }
 .castle-scene.night .sun { display: none; }
 .castle-figure.dance { animation: gHop .6s ease-in-out infinite; }
-.feast-cake { position: absolute; left: 50%; bottom: 3vmin; width: 18vmin; translate: -50% 0; z-index: 4; animation: pop .5s both; pointer-events: none; }
+.feast-cake { position: absolute; left: 66%; bottom: 4vmin; width: 18vmin; translate: -50% 0; z-index: 4; animation: pop .5s both; pointer-events: none; }
 .feast-cake svg { width: 100%; height: auto; }
 /* Name mit Bindestrich, Hinweis-Punkt beim Weitermalen */
 .name-row .name-sep { font-style: normal; font-weight: 900; font-size: 6.4vmin; color: rgba(61, 43, 74, .35); align-self: center; }

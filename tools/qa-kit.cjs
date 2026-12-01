@@ -54,7 +54,13 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
     await page.evaluate(async () => { indexedDB.deleteDatabase('burg-funkelstein'); const s = await import('./js/engine/storage.js'); s.resetProgress(); const st = s.getState(); st.figure = null; st.introSeen = false; st.settings = { ...s.settings(), alter: null }; s.save(); });
     await shot(page, '00-start');
     await page.click('.start', { force: true }); await sleep(600);
-    await shot(page, '01-alter-fuer-eltern');
+    await shot(page, '01-eltern-sperre');
+    // Eltern-Sperre lösen (Malaufgabe), dann kommt die Frage nach dem Alter
+    const q = await page.$eval('.gate-q', e => e.textContent);
+    const [a, b] = q.match(/\d+/g).map(Number);
+    for (const d of String(a * b)) await page.click(`.gate-pad [data-k="${d}"]`);
+    await page.click('.gate-pad [data-k="ok"]'); await sleep(500);
+    await shot(page, '01b-alter-fuer-eltern');
     await page.click('[data-n="4"]'); await sleep(1500);
     await shot(page, '02-figur-waehlen');
     await page.context().close();

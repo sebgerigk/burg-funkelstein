@@ -34,7 +34,7 @@ export function openGate(onPass, onCancel) {
     const k = key.dataset.k;
     if (k === 'del') entry = entry.slice(0, -1);
     else if (k === 'ok') {
-      if (Number(entry) === a * b && entry !== '') { close(); onPass(); return; }
+      if (Number(entry) === a * b && entry !== '') { el.remove(); onPass(); return; }   // bestanden: nicht „abbrechen" melden
       shake(el.querySelector('.gate-card'));
       ask();
     } else if (entry.length < 3) entry += k;
