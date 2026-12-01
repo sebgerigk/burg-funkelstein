@@ -57,6 +57,7 @@ Die Befunde überschneiden sich stark; hier nach Thema geordnet, mit den Nummern
 | „gleich viele" und „genauso viele" (K m7) | Überall „genauso viele" |
 | Schräge Striche und Mond auf Stufe 3, Turm/Tanne frei abmalen (P M7) | Haus, Fahne, Mond, Dreieck, Tanne erst Stufe 4; Turm und Tanne mit Schatten statt frei |
 | Freies Malen löscht dazugemalte Tür (P M8) | Frei gemalt zählt, dass die Vorlage getroffen ist; dazugemalte Einzelheiten sind erlaubt, nichts wird weggenommen |
+| Wellen und Zacken verlangen eine genaue Kopie (P M8: „nach Rhythmus und Richtung bewerten, nicht nach der Zahl der Spitzen") | Ab Stufe 3 nach Rhythmus: von links nach rechts, ganze Länge, gleichmäßig, ungefähr so viele Berge (einer mehr oder weniger gilt), richtige Musterart; verschoben oder etwas höher gilt. Halb gemalt: „Und jetzt hier weiter!" ohne Fehler. Siehe `docs/konzept.md`, Abschnitt 18 |
 | Richtung bei O und auf Stufe 4 nicht geprüft (K M6) | Auch Umlaufsinn bei runden Formen und Stufe 4 (mit Schatten); weiterhin nur als Hinweis |
 | Farbwörter und Farbschwäche (P N14), keine Zeichen auf Stufe 4 (P m7) | Nie Rot mit Grün, höchstens zwei von Rot/Grün/Braun/Orange; Zeichen auch auf Stufe 4; Ansage „Schau genau: Farbe und Form!" (K N20) |
 | „zähl leise mit" (K N12) | „Jetzt zählst du! Tipp alle an und zähl laut mit!" |
@@ -82,4 +83,3 @@ Die Befunde überschneiden sich stark; hier nach Thema geordnet, mit den Nummern
 
 - **Einzelne Laute mit menschlicher Stimme** (K M3, K N2): Die Computerstimme kann Laute wie /m/ nicht sauber sprechen. Fips zeigt den Laut weiter über das Bildwort; die Eltern werden gebeten, Laute selbst vorzusprechen.
 - **„vor", „hinter", „zwischen"** bei „Auf, unter, neben" (P N11, K N9): In einem flachen Bild nicht eindeutig darstellbar; „zwischen" würde mit „neben" verwechselt. Offen für später.
-- **Wellen nach Rhythmus statt Form bewerten** (P M8): nicht umgesetzt.

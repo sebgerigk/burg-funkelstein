@@ -543,3 +543,24 @@ Alter, Stufe (mit Beschreibung, die zu den Inhalten passt), Name (Lena/LENA, Hin
 - **Sonst:** „Neben" auf beiden Seiten, Alterskarte hinter der Eltern-Sperre, die App richtet sich nach der Stummschaltung (umstellbar), Bewegung reduzieren vollständiger, Elternbereich mit „Mitmachen".
 
 Prüfungen: `tools/audit.mjs` (neu u. a.: Treppe, Würfelbild, Fast-Reime, verwechselbare Laute, Gruppen), `tools/drawcheck.mjs` (neu: dazugemalte Tür beim freien Malen gilt), `tools/mechanics.cjs` (17 Prüfungen), Durchspiel aller Stationen auf allen Stufen.
+
+## 18. Wellen und Zinnen nach Rhythmus bewertet (01.12.2026)
+
+Befund P M8 (Frühpädagogik, Runde 1 und 2): Bei Schwungübungen zählt der Rhythmus, nicht die genaue Kopie. Bisher wurden Wellen wie jede Form Spitze für Spitze am Schatten gemessen: Auf Stufe 3 und 4 musste die Linie überall etwa 6–7 mm nah an der Vorlage liegen. Eine gleichmäßige Welle mit einem Berg mehr, etwas höher oder gegen den Schatten verschoben galt nicht.
+
+Jetzt (`js/games/rhythm.js`, ab Stufe 3; Stufe 1 und 2 bleiben beim Nachfahren auf Weg und Punktlinie):
+
+| Geprüft | Wie | Wenn nicht |
+|---|---|---|
+| Richtung | jeder Strich von links nach rechts | Strich verschwindet, „Fang am Punkt an!" (beim ersten Mal ohne Fehler) |
+| Lage | auf der Höhe des Schattens (mit Spielraum) | was daneben liegt, verschwindet; Fehlversuch |
+| Länge | vom Anfang bis zum Ende, auch in mehreren Strichen | Punkt zeigt, wo es weitergeht, „Und jetzt hier weiter!" – kein Fehler |
+| Rhythmus | etwa so viele Berge wie die Vorlage (einer mehr oder weniger gilt); keine Lücke viel breiter als die übrigen (≤ 1,7-fach); kein Berg in der Mitte viel niedriger | alles weg, noch mal |
+| Größe | halbe bis knapp doppelte Höhe der Vorlage | alles weg, noch mal |
+| Musterart | Schleifen brauchen Schleifen; Zinnen brauchen flache Zinnen und senkrechte Seiten; Wellen und Zacken haben keine Schleifen und keine Zinnen. Rund oder spitz wird nicht unterschieden. | alles weg, noch mal |
+
+Die Bewertung misst die Vorlage mit denselben Mitteln wie die Zeichnung (Berge und Täler mit einer Schwelle von 30 % der Höhe, das Muster als Ganzes als „Mittellinie ± gemeinsame Höhe", Anteil flacher und senkrechter Stücke). Jede Vorlage kennt dafür ihre Musterart (`pattern` in `js/content/paths.js`).
+
+Eingestellt mit nachgemachten Kinder-Zeichnungen (`tools/drawcheck.mjs`, 16 je Vorlage und Fall, mit acht verschiedenen Zufallsfolgen geprüft): genau, zittrig (±3 mm), schwankend und verrutscht, in zwei Strichen, ein Berg mehr oder weniger, höher, flacher und gegen den Schatten verschoben gelten in mindestens 88 % der Fälle (meist 95–100 %). Von rechts nach links, halb, gerader Strich, Gekritzel, eine Lücke 2,6-mal so breit, ein Berg in der Mitte nur ein Viertel so hoch, 0,35-fach so klein, doppelt so viele Berge und ein anderes Muster gelten in höchstens 3 %. Im Spiel geprüft mit `tools/wellen-test.cjs`.
+
+Bewusst großzügig: Ein kleiner Berg ganz am Anfang oder Ende zählt wie ein Anlauf; ein etwas niedrigerer Berg (ein Drittel niedriger) ist in Ordnung.

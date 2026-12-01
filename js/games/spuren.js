@@ -4,7 +4,8 @@
 //          erst wenn die ohne Hilfe klappt, geht es weiter.
 // Ab Stufe 2 wird wirklich gemalt – mit immer weniger Hilfe: Punktlinie, dann ein blasser Schatten,
 // bei Formen auf Stufe 4 ein leeres Feld neben einer großen Vorlage. Bewertet wird die Form (drawing.js),
-// auf Stufe 2 und 3 auch, ob am Punkt angefangen wurde. Nach drei Fehlversuchen malt Fips mit.
+// auf Stufe 2 und 3 auch, ob am Punkt angefangen wurde. Wellen und Zinnen ab Stufe 3 werden nach Rhythmus
+// bewertet (rhythm.js): gleichmäßig, von links nach rechts, die ganze Länge. Nach drei Fehlversuchen malt Fips mit.
 import { shuffle, INK, wait } from '../engine/util.js';
 import { sfx } from '../engine/audio.js';
 import { T, LETTER_WORDS, LETTER_LIST } from '../content/texts.js';
@@ -16,6 +17,7 @@ import { picSvg } from '../art/wald.js';
 import { fitThumbs } from '../screens/castle.js';
 import { leastSeenFirst, markSeen, seenCount, settings } from '../engine/storage.js';
 import { scoreDrawing, ruleFor, letterRule, passes, samplePath } from './drawing.js';
+import { rhythmModel, scoreRhythm, strokeReversed, inBand } from './rhythm.js';
 import { penInput } from './pen.js';
 
 const TASKS = 5;
@@ -349,6 +351,9 @@ function mountRoad(root, t, api) {
 function mountDraw(root, t, api) {
   const free = t.guide === 'free';
   const rule = t.kind === 'buchstaben' ? letterRule(t.step) : ruleFor(t.step, free);
+  // Wellen und Zinnen ab „Groß": bewertet wird das Muster – gleichmäßig, von links nach rechts, die ganze Länge –,
+  // nicht, ob jede Spitze auf dem Schatten liegt (rhythm.js).
+  const rhythm = t.kind === 'wellen' && t.step >= 2 && t.pattern ? rhythmModel(t.strokes[0], t.pattern.type) : null;
   const strokes = t.strokes;
   const fills = t.fill || [];
   const color = inkColorOf(t);
@@ -455,14 +460,18 @@ function mountDraw(root, t, api) {
 
   // Nach jedem Strich: Passt die Form schon, ist es geschafft. Sonst malt das Kind in Ruhe weiter –
   // nichts verschwindet und niemand redet dazwischen. Erst wenn es eine Weile nicht weitermalt, schaut Fips hin.
+  const pulseStart = k => {
+    const dot = starts.querySelector(`.start-num[data-k="${k}"]`) || starts.firstElementChild;
+    if (dot) { dot.classList.remove('pulse'); void dot.getBBox(); dot.classList.add('pulse'); }
+  };
+
   function afterStroke() {
+    if (rhythm) return afterRhythm();
     const last = user[user.length - 1];
     // Andersherum gemalt: einmal je Aufgabe ein Hinweis, der Startpunkt pulsiert. Der Strich bleibt stehen.
     if (!toldStart && reversed(last)) {
       toldStart = true;
-      const k = Math.min(user.length - 1, strokes.length - 1);
-      const dot = starts.querySelector(`.start-num[data-k="${k}"]`) || starts.firstElementChild;
-      if (dot) { dot.classList.remove('pulse'); void dot.getBBox(); dot.classList.add('pulse'); }
+      pulseStart(Math.min(user.length - 1, strokes.length - 1));
       api.say(T.start_punkt);
     }
     const enoughStrokes = t.kind !== 'buchstaben' || user.length >= strokes.length;
@@ -472,9 +481,49 @@ function mountDraw(root, t, api) {
     judgeTimer = setTimeout(judge, 1600);
   }
 
+  // Wellen nach Rhythmus: Ein Strich von rechts nach links verschwindet gleich (beim ersten Mal nur ein Hinweis,
+  // danach zählt er als Fehlversuch) – die Schreibrichtung gehört bei Schwungübungen dazu.
+  function afterRhythm() {
+    const k = user.length - 1;
+    if (strokeReversed(user[k], rhythm)) {
+      removeStroke(k);
+      pulseStart(0);
+      if (!toldStart) { toldStart = true; api.say(T.start_punkt); } else miss(T.start_punkt);
+      return;
+    }
+    if (scoreRhythm(rhythm, user, t.step).ok) return success();
+    api.progress();
+    clearTimeout(judgeTimer);
+    judgeTimer = setTimeout(judge, 1600);
+  }
+
+  /** Pause beim Wellenmalen: noch nicht fertig -> zeigen, wo es weitergeht; fertig, aber nicht gleichmäßig -> noch mal. */
+  function judgeRhythm() {
+    const sc = scoreRhythm(rhythm, user, t.step);
+    if (sc.ok) return success();
+    if (sc.reason === 'short') {
+      if (!toldMore && sc.next && user.length) {
+        toldMore = true;
+        demo.innerHTML = `<circle class="more-dot" cx="${sc.next.x}" cy="${sc.next.y}" r="11"/>`;
+        api.say(T.weiter);
+      }
+      return;
+    }
+    if (sc.reason === 'off') {
+      // Was nicht auf der Höhe der Vorlage liegt, verschwindet (der Rest bleibt stehen)
+      const far = user.map((u, k) => ({ k, inside: u.filter(p => inBand(rhythm, p)).length / Math.max(1, u.length) })).filter(x => x.inside < 0.55);
+      (far.length ? far : user.map((_, k) => ({ k }))).reverse().forEach(x => removeStroke(x.k));
+      return miss();
+    }
+    // Bis zum Ende gemalt, aber das Muster passt nicht (sehr ungleichmäßig, viel zu klein, ein anderes Muster): noch mal von vorn
+    for (let k = user.length - 1; k >= 0; k--) removeStroke(k);
+    miss();
+  }
+
   /** Das Kind hat aufgehört zu malen, und es passt noch nicht: nur, was klar daneben liegt, zählt als Fehlversuch. */
   function judge() {
     if (finished || cur || !api.alive()) return;
+    if (rhythm) return judgeRhythm();
     const far = user.map((u, k) => ({ k, p: scoreDrawing(strokes, [u], rule).precision, n: u.length })).filter(x => !free && x.n > 6 && x.p < 0.55);
     if (far.length) { far.reverse().forEach(x => removeStroke(x.k)); return miss(); }
     if (!free && user.length >= strokes.length + 3) {

@@ -30,50 +30,69 @@ const WEGE = [
 ];
 
 /* ---------- Wellen und Zinnen ---------- */
+// Jede Vorlage weiß, welches Muster sie ist (pattern) – ab „Groß" wird danach bewertet, ob das Kind
+// das Muster gleichmäßig von links nach rechts malt, nicht, ob es jede Spitze genau trifft (siehe games/rhythm.js).
+const pat = (type, gen, args, d) => ({ strokes: [d], pattern: { type, gen, args } });
 
 // Wellen aus Bögen: n Bögen von x0 bis x1 auf Höhe y, Ausschlag a (positiv = erst nach oben)
-const waves = (x0, x1, y, a, n) => {
+const wavesD = (x0, x1, y, a, n) => {
   const w = (x1 - x0) / n;
   let d = `M${x0} ${y}`;
   for (let k = 0; k < n; k++) d += ` Q${x0 + w * k + w / 2} ${y - (k % 2 ? -a : a) * 2} ${x0 + w * (k + 1)} ${y}`;
   return d;
 };
 // Zickzack mit n Spitzen
-const zigzag = (x0, x1, yb, yt, n) => {
+const zigzagD = (x0, x1, yb, yt, n) => {
   const w = (x1 - x0) / (2 * n);
   let d = `M${x0} ${yb}`;
   for (let k = 0; k < n; k++) d += ` L${x0 + w * (2 * k + 1)} ${yt} L${x0 + w * (2 * k + 2)} ${yb}`;
   return d;
 };
 // Burgzinnen mit n Zinnen
-const zinnen = (x0, x1, yb, yt, n) => {
+const zinnenD = (x0, x1, yb, yt, n) => {
   const w = (x1 - x0) / (2 * n);
   let d = `M${x0} ${yb}`;
   for (let k = 0; k < n; k++) d += ` V${yt} H${x0 + w * (2 * k + 1)} V${yb} H${x0 + w * (2 * k + 2)}`;
   return d;
 };
-// Girlande mit Schleifen (wie ein geschriebenes e), Abstand 100
-const loops = (x0, n, y = 170) => {
+// Girlande mit Schleifen (wie ein geschriebenes e), Abstand w (Standard 100)
+const loopsD = (x0, n, y = 170, w = 100, h = 1) => {
   let d = `M${x0} ${y}`;
+  const f = v => +(v).toFixed(1);
   for (let k = 0; k < n; k++) {
-    const x = x0 + k * 100;
-    d += ` C${x + 40} ${y} ${x + 70} ${y - 30} ${x + 70} ${y - 60} C${x + 70} ${y - 90} ${x + 40} ${y - 90} ${x + 40} ${y - 60} C${x + 40} ${y - 20} ${x + 70} ${y} ${x + 100} ${y}`;
+    const x = x0 + k * w, s = w / 100;
+    d += ` C${f(x + 40 * s)} ${y} ${f(x + 70 * s)} ${f(y - 30 * h)} ${f(x + 70 * s)} ${f(y - 60 * h)} C${f(x + 70 * s)} ${f(y - 90 * h)} ${f(x + 40 * s)} ${f(y - 90 * h)} ${f(x + 40 * s)} ${f(y - 60 * h)} C${f(x + 40 * s)} ${f(y - 20 * h)} ${f(x + 70 * s)} ${y} ${f(x + 100 * s)} ${y}`;
   }
   return d;
 };
+// Bögen nebeneinander: c > 0 wie eine Brücke (oben rund), c < 0 wie eine Girlande (unten rund)
+const archesD = (x0, x1, yb, c, n) => {
+  const w = (x1 - x0) / n;
+  let d = `M${x0} ${yb}`;
+  for (let k = 0; k < n; k++) d += ` Q${x0 + w * k + w / 2} ${yb - c} ${x0 + w * (k + 1)} ${yb}`;
+  return d;
+};
+
+/** Die Muster-Erzeuger (auch für tools/drawcheck.mjs, das damit abgewandelte Kinder-Zeichnungen baut). */
+export const PATTERN_GEN = { waves: wavesD, zigzag: zigzagD, zinnen: zinnenD, loops: loopsD, arches: archesD };
+const waves = (...a) => pat('welle', 'waves', a, wavesD(...a));
+const zigzag = (...a) => pat('zacke', 'zigzag', a, zigzagD(...a));
+const zinnen = (...a) => pat('zinne', 'zinnen', a, zinnenD(...a));
+const loops = (...a) => pat('schleife', 'loops', a, loopsD(...a));
+const arches = (...a) => pat(a[3] > 0 ? 'bogen' : 'girlande', 'arches', a, archesD(...a));
 
 const WELLEN = [
   // Stufe 1: ein Bogen, eine Spitze, ein Tal
   [waves(90, 310, 190, 80, 1), waves(90, 310, 80, -80, 1), zigzag(90, 310, 200, 70, 1), zigzag(90, 310, 70, 200, 1),
     waves(80, 320, 130, 40, 2), waves(110, 290, 200, 60, 1), zigzag(120, 280, 190, 90, 1), waves(80, 320, 130, -40, 2)],
   // Stufe 2: zwei Bögen, zwei Spitzen
-  ['M60 190 Q130 50 200 190 Q270 50 340 190', zigzag(60, 340, 190, 80, 2),
+  [arches(60, 340, 190, 140, 2), zigzag(60, 340, 190, 80, 2),
     waves(50, 350, 140, 40, 3), zigzag(60, 340, 80, 190, 2), waves(60, 340, 130, -40, 3), zinnen(80, 320, 190, 110, 2),
     waves(70, 330, 150, 50, 2), zigzag(80, 320, 200, 100, 2)],
   // Stufe 3: viele Wellen, Zinnen, Girlanden
   [waves(40, 360, 130, 30, 4), zigzag(40, 360, 190, 90, 3), zinnen(40, 360, 180, 100, 3), zinnen(60, 340, 190, 120, 2),
     waves(50, 350, 100, -45, 3), zigzag(50, 350, 80, 180, 3), waves(40, 360, 160, 25, 5), zinnen(40, 360, 200, 140, 3),
-    'M50 100 Q100 200 150 100 Q200 200 250 100 Q300 200 350 100', 'M50 190 Q100 70 150 190 Q200 70 250 190 Q300 70 350 190'],
+    arches(50, 350, 100, -100, 3), arches(50, 350, 190, 120, 3)],
   // Stufe 4: Schleifen, feine Zinnen, lange Wellen
   [loops(50, 3), loops(80, 2), loops(50, 3, 200), zinnen(40, 360, 180, 110, 4), waves(40, 360, 130, 25, 6), zigzag(40, 360, 190, 100, 4),
     zinnen(40, 360, 200, 150, 4), waves(40, 360, 150, 35, 5), zigzag(40, 360, 80, 170, 4), loops(100, 2, 150)],
@@ -125,6 +144,6 @@ export const NOT_FREE = ['tanne', 'turm'];
 
 export const SPUREN = {
   wege: WEGE.map(list => list.map(one)),
-  wellen: WELLEN.map(list => list.map(one)),
+  wellen: WELLEN,
   formen: FORMEN.map(list => list.map(id => ({ ...FORMEN_ITEMS[id], shape: id, id }))),
 };
