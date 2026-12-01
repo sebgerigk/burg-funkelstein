@@ -31,7 +31,7 @@ export const GIFTS = [
   { id: 'brunnen', cat: 'garten', the: 'der Brunnen', sound: 'splash', anim: 'wiggle' },
   // Zum Verkleiden, für Fips, Tag und Nacht
   { id: 'umhang', cat: 'verkleiden', the: 'der rote Umhang', sound: 'flap', anim: 'flutter' },
-  { id: 'schild', cat: 'verkleiden', the: 'das Schild', sound: 'chime', anim: 'wiggle' },
+  { id: 'schild', cat: 'verkleiden', the: 'der Schild', sound: 'chime', anim: 'wiggle' },
   { id: 'ball', cat: 'fips', the: 'der Ball für Fips', sound: 'boing', anim: 'hop' },
   { id: 'kissen', cat: 'fips', the: 'das Kissen für Fips', sound: 'pop', anim: 'wiggle' },
   { id: 'sterne', cat: 'himmel', the: 'der Sternenhimmel', sound: 'chime', anim: 'spin', night: true },

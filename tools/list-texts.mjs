@@ -5,7 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { allTexts, giftText, giftName, giftMore } from '../js/content/texts.js';
+import { allTexts, giftText, giftName, giftMore, sayForms } from '../js/content/texts.js';
 import { allPlaceTexts } from '../js/content/places.js';
 import { GIFTS, GEM } from '../js/content/castle.js';
 
@@ -17,5 +17,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'assets', 'audio', 'texts.json');
   const list = texts();
   writeFileSync(out, JSON.stringify(list, null, 1) + '\n');
+  // Wie einzelne Clips gesprochen werden (Silben mit Pausen); gen-audio.py liest das mit
+  writeFileSync(join(dirname(out), 'say.json'), JSON.stringify(sayForms(), null, 1) + '\n');
   console.log(`${list.length} Sätze nach assets/audio/texts.json geschrieben.`);
 }

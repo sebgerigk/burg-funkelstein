@@ -14,6 +14,10 @@ const fail = msg => { problems++; console.log('✗ ' + msg); };
 const saved = JSON.parse(readFileSync(join(ROOT, 'assets/audio/texts.json'), 'utf8'));
 const now = texts();
 if (JSON.stringify(saved) !== JSON.stringify(now)) fail('assets/audio/texts.json ist veraltet – bitte `node tools/list-texts.mjs` ausführen.');
+const { sayForms } = await import('../js/content/texts.js');
+let savedSay = {};
+try { savedSay = JSON.parse(readFileSync(join(ROOT, 'assets/audio/say.json'), 'utf8')); } catch { /* fehlt */ }
+if (JSON.stringify(savedSay) !== JSON.stringify(sayForms())) fail('assets/audio/say.json ist veraltet – bitte `node tools/list-texts.mjs` ausführen.');
 // Ein Clip darf mehrere kurze Sätze enthalten – jeder einzelne höchstens acht Wörter.
 const long = now.filter(t => t.split(/(?<=[.!?])\s+/).some(s => s.split(/\s+/).length > 8));
 if (long.length) fail('Sätze mit mehr als acht Wörtern: ' + long.join(' | '));

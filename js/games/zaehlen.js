@@ -20,7 +20,7 @@ const RANGE = {
   mehr: [[1, 5], [1, 6], [2, 10], [2, 10]],
   ziffer: [[1, 3], [1, 5], [2, 7], [4, 10]],   // nur Groß (Stufe 3 und 4)
   dazu: [[1, 4], [1, 5], [2, 7], [3, 8]],     // Startmenge; dazu oder weg kommen 1 (Groß auch 2)
-  treppe: [[1, 6], [1, 6], [1, 6], [1, 16]],  // erste Zahl der Treppe (fünf Stufen): bis 10, dann bis 20
+  treppe: [[1, 6], [1, 6], [1, 6], [3, 10]],  // erste Zahl der Treppe (fünf Stufen): bis 10, dann bis 14
 };
 // Immer mindestens drei Antworten – bei zweien rät man zu leicht richtig.
 const CHOICES = [3, 3, 3, 3];
@@ -66,18 +66,20 @@ function makeTasks({ kind }, step) {
       const gap = step === 0 ? 2 : 1;
       const max = Math.min(20, range[1] + 2);
       const others = distractors(n, CHOICES[step] - 1, gap, max);
-      // Klein: Antworten als Mengen in der Kiste; Groß ab acht: als Zahlen. Groß zählt allein (Fips ist still).
-      return { kind, step, n, thing, color, options: shuffle([n, ...others]), digits: step === 3, alone: step >= 2 };
+      // Antworten als Mengen in der Kiste (bis 20 in zwei Zehnerfeldern – zweistellige Zahlen lesen ist Schulstoff).
+      // Groß zählt allein (Fips ist still).
+      return { kind, step, n, thing, color, options: shuffle([n, ...others]), digits: false, alone: step >= 2 };
     }
     if (kind === 'blick') {
       const others = distractors(n, CHOICES[step] - 1, step === 0 ? 2 : 1, 6);
       // Verschiedene Darstellungen: Würfelbild, Reihe, Finger, durcheinander. Auf Stufe 4 nur kurz zu sehen.
-      const layout = [['pips', 'row'], ['row', 'fingers'], ['scatter', 'fingers'], ['scatter', 'fingers', 'row']][step][i % [2, 2, 2, 3][step]];
+      // Nie dasselbe Würfelbild auf den Karten – sonst ist es Bilder-Vergleichen statt Mengen-Erkennen.
+      const layout = [['row', 'fingers'], ['row', 'fingers', 'scatter'], ['scatter', 'fingers'], ['scatter', 'fingers', 'row']][step][i % [2, 3, 2, 3][step]];
       return { kind, step, n, thing, color, options: shuffle([n, ...others]), layout, flash: step === 3 };
     }
     // In die Kiste: Das Kind muss selbst aufhören und auf den grünen Knopf tippen. Auf Stufe 1 zeigen Punkte, wie viele.
     // Die Kiste hat immer Platz für mehr, als hineingehört – man kann also auch zu viele hineinlegen.
-    if (kind === 'einpacken') return { kind, step, n, thing, color, slots: n >= 4 ? 10 : 5, pile: Math.min(12, n + rnd(2, 4)), dots: step === 0, first: i === 0, alone: step >= 2 };
+    if (kind === 'einpacken') return { kind, step, n, thing, color, slots: n >= 8 ? 20 : n >= 4 ? 10 : 5, pile: Math.min(12, n + rnd(2, 4)), dots: step === 0, first: i === 0, alone: step >= 2 };
     // Zahlen kennen: Menge -> Zahl, oder Zahl -> Menge (abwechselnd)
     if (kind === 'ziffer') {
       const others = distractors(n, 2, 1, range[1]);
@@ -88,16 +90,18 @@ function makeTasks({ kind }, step) {
       const by = step === 3 && Math.random() < 0.4 ? 2 : 1;
       const plus = step === 0 || Math.random() < 0.55 || n - by < 1;
       const result = plus ? n + by : n - by;
-      const others = distractors(result, 2, 1, 10);
+      const others = distractors(result, 2, step <= 1 ? 2 : 1, 10);
       return { kind, step, n, by, plus, result, thing, color, options: shuffle([result, ...others]), cover: step >= 2 };
     }
-    // Turmtreppe: fünf Stufen mit Zahlen, eine fehlt. Stufe 3: bis 10, Fips liest vor. Stufe 4: bis 20, allein.
+    // Turmtreppe: fünf Stufen mit Zahlen, eine fehlt. Fips liest bis zur Lücke vor.
+    // Die falschen Karten stehen NICHT auf der Treppe – sonst findet man die richtige ohne Zahlen (die einzige, die fehlt).
     if (kind === 'treppe') {
       const start = n;
       const missing = step === 3 ? rnd(1, 4) : rnd(1, 3);
       const want = start + missing;
-      const others = distractors(want, 2, 1, Math.min(20, start + 6));
-      return { kind, step, start, missing, n: want, options: shuffle([want, ...others]), readAloud: step < 3 };
+      const onStairs = new Set(Array.from({ length: 5 }, (_, k) => start + k));
+      const pool = shuffle([want - 2, want + 2, want - 3, want + 3, start - 1, start + 5, want + 10].filter(v => v >= 1 && v <= 20 && v !== want && !onStairs.has(v)));
+      return { kind, step, start, missing, n: want, options: shuffle([want, ...pool.slice(0, 2)]), readAloud: true };
     }
     // Wo sind mehr? Zwei Mengen mit Abstand (Klein mindestens 2). Klein fragt nur „mehr".
     const gap = step === 3 ? 1 : 2;

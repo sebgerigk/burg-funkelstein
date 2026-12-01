@@ -52,4 +52,49 @@ export const PICS = {
     <path d="M14 54 Q22 44 30 54 Q38 44 46 54 Q54 44 62 54 Q70 44 78 54 Q84 48 86 54 V50 Q86 42 50 42 Q14 42 14 50Z" fill="#fff"/>
     <rect x="46" y="22" width="8" height="20" fill="#9ad3f5"/><path d="M50 8 Q56 16 50 20 Q44 16 50 8Z" fill="#ffb02e" stroke-width="3"/><path d="M8 90 H92" stroke-width="5"/>`,
   ei: () => `<path d="M50 10 C30 10 22 50 22 62 C22 80 34 92 50 92 C66 92 78 80 78 62 C78 50 70 10 50 10Z" fill="#fff4dc"/><path d="M34 40 Q30 52 32 62" fill="none" stroke="#fff" stroke-width="5"/>`,
+
+  // Neu für Buchstaben (D, U, G), Silben und Reime
+  dino: () => `<path d="M14 78 Q16 52 40 50 Q56 48 64 34 Q70 18 84 20 Q96 24 92 36 Q88 44 78 44 Q72 60 66 74 Q60 86 44 84 Q26 84 14 78Z" fill="#7fd36b"/>
+    <path d="M24 80 V92 M38 82 V94 M54 80 V92" stroke-width="7"/><path d="M14 78 Q4 76 2 68" fill="none" stroke-width="5"/>
+    ${[[30, 50], [42, 47], [54, 42]].map(([x, y]) => `<path d="M${x - 5} ${y + 2} L${x} ${y - 8} L${x + 5} ${y + 2}Z" fill="#ff9f43" stroke-width="3"/>`).join('')}
+    ${eye(84, 29, 2.6)}<path d="M84 38 Q88 40 92 37" fill="none" stroke-width="2.5"/>`,
+  ufo: () => `<path d="M30 46 Q30 22 50 22 Q70 22 70 46Z" fill="#bfe8ff"/><ellipse cx="50" cy="54" rx="42" ry="14" fill="#b98cff"/>
+    ${[22, 38, 54, 70].map(x => `<circle cx="${x + 4}" cy="56" r="4" fill="#ffd23f" stroke-width="2.5"/>`).join('')}<path d="M34 68 L26 84 M66 68 L74 84" stroke="#ffd23f" stroke-width="5"/>`,
+  gabel: () => `<path d="M38 10 V38 M50 10 V38 M62 10 V38" stroke-width="6"/><path d="M34 34 H66 Q66 50 54 54 V90 H46 V54 Q34 50 34 34Z" fill="#c8d2de"/>`,
+  elefant: () => `<path d="M20 76 Q14 40 46 34 Q74 30 84 52 Q90 66 82 78 L82 90 H70 V80 H40 V90 H28 V80Z" fill="#b8c2cf"/>
+    <path d="M74 44 Q92 46 94 66 Q96 84 86 90" fill="none" stroke-width="12"/><path d="M74 44 Q92 46 94 66 Q96 84 86 90" fill="none" stroke="#b8c2cf" stroke-width="5"/>
+    <path d="M56 36 Q44 30 40 46 Q42 62 58 60Z" fill="#9aa7b8"/>${eye(72, 48, 2.6)}<path d="M82 60 Q86 64 82 68" fill="none" stroke="#fff" stroke-width="4"/>`,
+  krokodil: () => `<path d="M6 60 Q10 48 30 48 H70 Q82 44 94 50 L94 58 H70 Q60 72 30 70 Q10 70 6 60Z" fill="#5cbf54"/>
+    <path d="M70 58 L74 62 L78 58 L82 62 L86 58 L90 62 L94 58" fill="#fff" stroke-width="2.5"/>
+    ${[22, 34, 46, 58].map(x => `<path d="M${x - 5} 49 L${x} 41 L${x + 5} 49" fill="#3fa452" stroke-width="3"/>`).join('')}${eye(72, 46, 2.6)}
+    <path d="M18 70 V78 M36 70 V80 M52 70 V78" stroke-width="6"/>`,
+  giraffe: () => `<path d="M30 92 V64 M42 92 V66 M62 92 V66 M74 92 V64" stroke-width="7"/><path d="M24 66 Q24 50 44 50 H66 Q80 50 80 64 Q80 72 70 72 H34 Q24 72 24 66Z" fill="#ffd23f"/>
+    <path d="M62 52 L70 14 Q74 6 82 10 Q90 14 86 22 L78 24 L72 54Z" fill="#ffd23f"/>
+    ${[[36, 58], [50, 62], [64, 58], [74, 34], [72, 46]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4" fill="#c27a3e" stroke="none"/>`).join('')}
+    <path d="M74 10 V4 M80 10 V4" stroke-width="3"/>${eye(80, 15, 2.2)}`,
+  tomate: () => `<circle cx="50" cy="56" r="34" fill="#e8504f"/><path d="M50 24 L42 16 L48 26 L36 26 L48 30 L44 38 L52 30 L60 36 L56 28 L66 24 L54 24 L58 14Z" fill="#5cc96b" stroke-width="3"/>
+    <path d="M30 46 Q28 56 32 64" fill="none" stroke="#fff" stroke-width="5" opacity=".7"/>`,
+  ananas: () => `<path d="M50 30 L40 6 L50 18 L56 4 L58 20 L70 10 L62 30Z" fill="#5cc96b" stroke-width="3.5"/>
+    <ellipse cx="50" cy="62" rx="24" ry="32" fill="#ffc93c"/><path d="M32 46 L68 82 M28 62 L58 92 M40 34 L72 66 M68 46 L32 82 M72 62 L42 92 M60 34 L28 66" stroke="#c98a1f" stroke-width="3"/>`,
+  mandarine: () => `<circle cx="50" cy="56" r="34" fill="#ff9f43"/><path d="M50 22 Q54 14 62 12 Q70 18 60 24Z" fill="#5cc96b" stroke-width="3"/>
+    ${[[38, 48], [56, 44], [64, 62], [44, 68], [52, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.8" fill="#d97a20" stroke="none"/>`).join('')}
+    <path d="M30 44 Q28 54 32 62" fill="none" stroke="#fff" stroke-width="5" opacity=".6"/>`,
+  schokolade: () => `<rect x="16" y="22" width="68" height="58" rx="4" fill="#7a4a28"/>${[0, 1, 2].map(r => [0, 1, 2, 3].map(c => `<rect x="${20 + c * 16}" y="${26 + r * 17}" width="12" height="13" rx="2" fill="#8f5a33" stroke-width="2"/>`).join('')).join('')}
+    <path d="M60 80 L84 56 V80Z" fill="#e8e0d0" stroke-width="3"/><path d="M14 72 H86 V90 H14Z" fill="#e8504f"/>`,
+  schmetterling: () => `<path d="M50 40 Q14 6 10 40 Q8 62 48 54Z" fill="#ff9f43"/><path d="M50 40 Q86 6 90 40 Q92 62 52 54Z" fill="#ff9f43"/>
+    <path d="M48 56 Q18 64 24 88 Q38 92 48 62Z" fill="#ffd23f"/><path d="M52 56 Q82 64 76 88 Q62 92 52 62Z" fill="#ffd23f"/>
+    <ellipse cx="50" cy="56" rx="5" ry="22" fill="#6b4630"/><path d="M48 36 Q42 22 36 18 M52 36 Q58 22 64 18" fill="none" stroke-width="3"/>
+    <circle cx="28" cy="34" r="5" fill="#fff" stroke-width="2"/><circle cx="72" cy="34" r="5" fill="#fff" stroke-width="2"/>`,
+  bohne: () => `<path d="M30 30 Q46 14 64 26 Q78 36 72 56 Q66 80 46 84 Q24 86 22 64 Q20 46 34 46 Q30 38 30 30Z" fill="#9c5a3c"/>
+    <path d="M38 34 Q50 28 60 34" fill="none" stroke="#c98a6b" stroke-width="4"/>`,
+  nase: () => `<path d="M50 14 Q46 50 30 66 Q24 76 36 80 Q44 82 50 76 Q56 82 64 80 Q76 76 70 66 Q54 50 50 14Z" fill="#ffd3a8"/>
+    <ellipse cx="40" cy="72" rx="4" ry="3" fill="${INK}" stroke="none"/><ellipse cx="60" cy="72" rx="4" ry="3" fill="${INK}" stroke="none"/>`,
+  schal: () => `<path d="M14 30 Q50 46 86 30 L86 44 Q50 60 14 44Z" fill="#e8504f"/><path d="M60 50 L66 92 L80 90 L74 46Z" fill="#e8504f"/>
+    <path d="M24 38 V48 M40 42 V52 M56 44 V54 M72 40 V50" stroke="#fff" stroke-width="4"/><path d="M66 92 L64 98 M70 91 L69 98 M75 91 L76 98 M80 90 L82 96" stroke-width="3"/>`,
+  tonne: () => `<path d="M24 20 H76 L72 90 H28Z" fill="#5cc96b"/><ellipse cx="50" cy="20" rx="27" ry="7" fill="#49a845"/>
+    <path d="M26 44 H74 M27 66 H73" stroke="#3a8f36" stroke-width="4"/><path d="M40 12 Q50 4 60 12" fill="none" stroke-width="5"/>`,
+  spiegel: () => `<ellipse cx="50" cy="44" rx="28" ry="34" fill="#c27a3e"/><ellipse cx="50" cy="44" rx="20" ry="26" fill="#d6f0ff"/>
+    <path d="M38 30 L48 22 M38 42 L56 26" stroke="#fff" stroke-width="4"/><path d="M50 78 V92 M36 94 H64" stroke-width="7"/>`,
+  tatze: () => `<path d="M26 60 Q24 34 50 34 Q76 34 74 60 Q72 84 50 84 Q28 84 26 60Z" fill="#ffb07a"/>
+    <ellipse cx="50" cy="64" rx="13" ry="11" fill="#ff8fa3"/>${[[28, 36], [42, 24], [58, 24], [72, 36]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="7" ry="8" fill="#ff8fa3"/>`).join('')}`,
 };

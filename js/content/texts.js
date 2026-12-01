@@ -3,7 +3,7 @@
 // deshalb steht hier jeder Satz, der je gesprochen wird, auch die zusammengesetzten.
 // Kein DOM, kein Browser: wird auch von Node gelesen.
 // Wortwahl wie in der Kita: „Tipp …", „genauso viele", „Was gehört nicht dazu?".
-import { WORDS, the, nameIt, RHYMES, SOUNDS } from './words.js';
+import { WORDS, the, nameIt, RHYMES, SOUNDS, sylSay, PASST_GROUPS, SYL_WORDS } from './words.js';
 
 export const NUM = ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben',
   'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn',
@@ -46,25 +46,32 @@ export const SHAPES = {
   kreis: { g: 'm', word: 'Kreis' }, dreieck: { g: 'n', word: 'Dreieck' }, quadrat: { g: 'n', word: 'Quadrat' },
   rechteck: { g: 'n', word: 'Rechteck' }, herz: { g: 'n', word: 'Herz' }, stern: { g: 'm', word: 'Stern' },
 };
-// Zauberwald, „Was gehört nicht dazu?": Oberbegriff, verneint
-const NOT_CAT = { tier: { m: 'kein Tier', f: 'kein Tier', n: 'kein Tier' }, blume: { m: 'keine Blume', f: 'keine Blume', n: 'keine Blume' }, essen: { m: 'nichts zum Essen', f: 'nichts zum Essen', n: 'nichts zum Essen' } };
-const ER = { m: 'Er', f: 'Sie', n: 'Es' };
+// Zauberwald, „Was gehört nicht dazu?": Fips sagt, was die anderen gemeinsam haben (stimmt immer)
+export const CAT_OTHERS = { tier: 'Die anderen sind Tiere.', blume: 'Die anderen sind Blumen.', essen: 'Die anderen kann man essen.' };
+const CAT_TIPP = { tier: 'Fast alle sind Tiere. Welches nicht?', blume: 'Fast alle sind Blumen. Welches nicht?', essen: 'Fast alle kann man essen. Welches nicht?' };
+// Raum-Lage: wo das Ding jetzt liegt
+const WHERE_DAT = { auf: 'auf dem Tisch', unter: 'unter dem Tisch', neben: 'neben dem Tisch', in: 'in der Kiste' };
+const COLOR_BASE = { rot: 'rot', blau: 'blau', gelb: 'gelb', gruen: 'grün', lila: 'lila' };
+// Formen erkennen: was die Form ausmacht (Hilfe)
+const FORM_INFO = {
+  kreis: 'Ein Kreis ist ganz rund.', dreieck: 'Ein Dreieck hat drei Ecken.', quadrat: 'Ein Quadrat hat vier gleiche Seiten.',
+  rechteck: 'Ein Rechteck ist lang und hat vier Ecken.', herz: 'Ein Herz hat oben zwei Bögen.', stern: 'Ein Stern hat lauter Zacken.',
+};
 
 /** Buchstaben mit Bildwort (alle im Spiel). Vokale werden als Laut = Name gesprochen. */
 export const LETTER_WORDS = {
-  A: ['Apfel', 'apfel'], B: ['Banane', 'banane'], D: ['Drache', 'drache'], E: ['Ente', 'ente'], F: ['Fahne', 'fahne'],
-  G: ['Geschenk', 'geschenk'], H: ['Hund', 'hund'], I: ['Igel', 'igel'], K: ['Katze', 'katze'], L: ['Löwe', 'loewe'],
+  A: ['Apfel', 'apfel'], B: ['Banane', 'banane'], D: ['Dino', 'dino'], E: ['Ente', 'ente'], F: ['Fahne', 'fahne'],
+  G: ['Gabel', 'gabel'], H: ['Hund', 'hund'], I: ['Igel', 'igel'], K: ['Katze', 'katze'], L: ['Löwe', 'loewe'],
   M: ['Mond', 'mond'], N: ['Nest', 'nest'], O: ['Oma', 'oma'], P: ['Pony', 'pony'], R: ['Rose', 'rose'],
-  S: ['Sonne', 'sonne'], T: ['Turm', 'turm'], U: ['Uhu', 'uhu'], W: ['Wal', 'wal'], Z: ['Zebra', 'zebra'],
+  S: ['Sonne', 'sonne'], T: ['Turm', 'turm'], U: ['Ufo', 'ufo'], W: ['Wal', 'wal'], Z: ['Zebra', 'zebra'],
 };
 export const LETTER_LIST = Object.keys(LETTER_WORDS);
-const VOWELS = ['A', 'E', 'I', 'O', 'U'];
 
 export const T = {
   // Start und Figur
   // Was zusammengehört, steht in EINEM Satz-Clip: dann klingt es wie gesprochen statt zusammengestückelt.
   intro: 'Hallo! Ich bin Fips, der kleine Drache. Wer möchtest du sein? Tipp auf ein Bild!',
-  story: 'Bald feiern wir ein großes Burgfest! Hilfst du mir? Dann bekommst du Geschenke.',
+  story: 'Bald feiern wir ein großes Burgfest! Hilfst du mir dabei?',
 
   // Karte
   map: 'Wohin gehen wir? Tipp auf ein Bild!',
@@ -80,13 +87,14 @@ export const T = {
   hint: 'Schau mal, hier!',
   ack: ['Ja, da ist es.', 'Ja, das ist es.'],
   slow: 'Langsam! Schau mal genau.',
-  practice: 'Das üben wir bald noch mal!',
+  round_done: 'Super gemacht! Das Pony ist am Ziel.',
 
   // Schatztruhe
   chest: 'Eine Schatztruhe! Such dir ein Geschenk aus.',
   chest_one: 'Probier doch mal was anderes!',
   chest_first: 'Ein Geschenk für deinen ersten Besuch!',
   chest_next: 'Zur Burg, noch mal oder weiter?',
+  chest_pick: 'Such dir ein Geschenk aus!',
   gem: 'Ein Edelstein für deine Kiste!',
 
   // Burg
@@ -96,6 +104,7 @@ export const T = {
   castle_many: 'So viele Edelsteine!',
   gallery: 'Das hast du gemalt!',
   feast: 'Jetzt feiern wir das Burgfest!',
+  feast_danke: 'Danke für deine Hilfe! Ohne dich gäbe es kein Fest.',
   feast_soon: 'Bald ist das Burgfest!',
 
   // Abschied
@@ -103,7 +112,7 @@ export const T = {
 
   // Schatzkammer
   zaehlen: 'Tipp alle an. Wir zählen zusammen!',
-  zaehlen_allein: 'Tipp alle an und zähl leise mit!',
+  zaehlen_allein: 'Jetzt zählst du! Tipp alle an und zähl laut mit!',
   wieviele: 'Wie viele sind es?',
   wieviele_zahl: 'Wie viele sind es? Tipp auf die Zahl!',
   nochmal_zaehlen: 'Wir zählen noch mal zusammen.',
@@ -112,9 +121,10 @@ export const T = {
   eingepackt: (n, thing) => `Super, ${amount(n, thing)}!`,
   fertig: 'Fertig? Dann tipp auf den grünen Knopf!',
   zuviel: 'Zu viele! Tipp eins an, dann hüpft es wieder raus.',
-  leer: 'Die Kiste ist noch leer.',
-  brauchen: (have, want) => `Das sind ${NUM[have]}. Wir brauchen ${NUM[want]}.`,
-  zahl_welche: 'Wie viele sind das? Tipp auf die Zahl!',
+  leer: want => `Die Kiste ist noch leer. Wir brauchen ${NUM[want]}.`,
+  brauchen: (have, want) => (have === 1 ? `Erst eins. Wir brauchen ${NUM[want]}.` : `Das sind erst ${NUM[have]}. Wir brauchen ${NUM[want]}.`),
+  zahl_welche: 'Wie viele sind es? Tipp auf die Zahl!',
+  zahl_ist: n => `Das ist die ${ZAHL[n]}.`,
   zahl_zeigen: n => `Das ist die ${ZAHL[n]}. Wo sind genauso viele?`,
   dazu_look: 'Schau gut zu!',
   zudecken: 'Jetzt kommt das Tuch drüber.',
@@ -128,17 +138,22 @@ export const T = {
   blick: 'Wo sind genauso viele?',
   blick_schnell: 'Schau schnell! Wo sind genauso viele?',
   mehr: 'Wo sind mehr?',
-  mehr_gleich: 'Wo sind mehr? Oder sind es gleich viele?',
-  weniger_gleich: 'Wo sind weniger? Oder sind es gleich viele?',
-  gleich_hier: 'Gleich viele? Dann tipp hier!',
-  gleich: 'Gleich viele!',
+  mehr_gleich: 'Wo sind mehr? Oder sind es genauso viele?',
+  weniger_gleich: 'Wo sind weniger? Oder sind es genauso viele?',
+  gleich_hier: 'Genauso viele? Dann tipp hier!',
+  gleich: 'Genauso viele!',
   ordnen: 'Ich lege sie ordentlich hin.',
   treppe: 'Welche Zahl fehlt auf der Treppe?',
   treppe_weiter: 'Welche Zahl kommt als Nächstes?',
   form_wo: s => `Wo ist ${DER[SHAPES[s].g]} ${SHAPES[s].word}?`,
   form_done: s => `${cap(DER[SHAPES[s].g])} ${SHAPES[s].word}!`,
+  form_info: s => FORM_INFO[s],
+  form_gedreht: 'Das Quadrat! Es ist nur gedreht.',
   groesse: (thing, adj) => `Wo ist ${DER[THINGS[thing].g]} ${ADJ[adj]} ${THINGS[thing].one}?`,
-  ordnen_groesse: 'Tipp vom kleinsten bis zum größten!',
+  groesse_done: (thing, adj) => `${cap(DER[THINGS[thing].g])} ${ADJ[adj]} ${THINGS[thing].one}!`,
+  groesse_tipp: 'Schau: klein, größer, am größten!',
+  ordnen_groesse: 'Fang mit dem kleinsten an!',
+  ordnen_done: 'Vom kleinsten bis zum größten – super!',
 
   // Schreibturm
   weg: 'Fahr den Weg mit dem Finger nach.',
@@ -162,9 +177,10 @@ export const T = {
   // Buchstaben: nie den Namen („Em"), sondern den Laut über das Bildwort – wie in der Schule.
   buchstabe_nach: 'Fahr diesen Buchstaben nach!',
   buchstabe_schreib: 'Schreib diesen Buchstaben!',
-  buchstabe_done: L => (VOWELS.includes(L) ? `${L} wie ${LETTER_WORDS[L][0]}!` : `So fängt ${LETTER_WORDS[L][0]} an!`),
+  buchstabe_done: L => `So fängt ${LETTER_WORDS[L][0]} an!`,
   name: 'Wir schreiben deinen Namen!',
-  name_start: 'So fängt dein Name an!',
+  name_start: 'Das ist der Anfang von deinem Namen!',
+  name_more: 'Das ist ein Stück von deinem Namen!',
   name_next: 'Und jetzt der nächste Buchstabe!',
   name_done: 'Das ist dein Name!',
 
@@ -172,21 +188,30 @@ export const T = {
   farben: 'Leg jeden Stein zu seiner Farbe!',
   farbe_wo: c => `Wo ist der ${COLOR_WORDS[c][1]} Stein?`,
   farben2: 'Leg jeden Stein in seine Truhe!',
+  farben2_a: 'Schau genau: Farbe und Form!',
   paare: 'Welcher Schild sieht aus wie der große?',
+  paare_tipp: 'Schau auf die Farbe und das Bild!',
   schatten: 'Zieh jedes Bild auf seinen Schatten!',
   memory: 'Finde zwei gleiche Bilder!',
   memory_look: 'Schau gut hin!',
   passt: 'Was gehört nicht dazu?',
-  passt_not: (id, cat) => `${nameIt(id)} ${ER[WORDS[id].g]} ist ${NOT_CAT[cat][WORDS[id].g]}.`,
+  passt_why: (id, cat) => `${nameIt(id)} ${CAT_OTHERS[cat]}`,
+  passt_tipp: cat => CAT_TIPP[cat],
   muster: 'Welches Fähnchen kommt jetzt?',
+  muster_done: c => `Genau, ${COLOR_BASE[c]}!`,
   ablauf1: 'Was war ganz am Anfang? Tipp drauf!',
   ablauf2: 'Was war zuerst?',
-  ablauf3: 'Leg die Bilder der Reihe nach!',
+  ablauf3: 'Was war zuerst? Was kam dann? Leg die Bilder hin!',
   raum: (thing, where) => `Leg ${DER[THINGS[thing].g] === 'der' ? 'den' : DER[THINGS[thing].g]} ${THINGS[thing].one} ${WHERE[where]}!`,
+  raum_done: (thing, where) => `${cap(DER[THINGS[thing].g])} ${THINGS[thing].one} liegt ${WHERE_DAT[where]}!`,
 
   // Musikgarten
-  silben: 'Hör gut zu und trommel mit!',
+  silben: 'Sprich das Wort und trommel bei jedem Teil!',
+  silben_vor: 'Hör zu!',
   silben_nochmal: 'Hör noch mal zu und trommel mit!',
+  // Ein Wort in Silben: „Po – ny!" (die Clips haben kleine Pausen zwischen den Silben)
+  silben_wort: id => `${WORDS[id].syl.join(' – ')}!`,
+  getrommelt: n => ['', 'Einmal getrommelt!', 'Zweimal getrommelt!', 'Dreimal getrommelt!', 'Viermal getrommelt!'][n],
   reim: id => `Was reimt sich auf ${WORDS[id].word}?`,
   reim_done: (a, b) => `${WORDS[a].word}, ${WORDS[b].word}!`,
   anlaut: id => `Was fängt so an wie ${WORDS[id].word}?`,
@@ -195,21 +220,22 @@ export const T = {
   echo: 'Hör gut zu! Dann spielst du nach.',
   echo_du: 'Jetzt du!',
   echo_nochmal: 'Hör noch mal zu.',
+  echo_zusammen: 'Komm, wir spielen es zusammen!',
 };
 
-/** Fips benennt die Bildfolge nach dem Ordnen: „Ei, Küken, Huhn." */
+/** Fips erzählt die Bildfolge nach dem Ordnen: zuerst – dann – zum Schluss. */
 export const SEQ_TEXT = {
-  ei: 'Ei, Küken, Huhn.',
-  blume: 'Samen, Pflanze, Blume.',
-  apfel: 'Ganz, angebissen, aufgegessen.',
-  schneemann: 'Schneemann, Matsch, weg.',
-  kerze: 'Lange Kerze, kurze Kerze, aus.',
-  frosch: 'Laich, Kaulquappe, Frosch.',
-  raupe: 'Raupe, Puppe, Schmetterling.',
-  malen: 'Leeres Blatt, malen, fertiges Bild.',
-  geschenk: 'Eingepackt, aufgemacht, ein Teddy!',
-  kuchen: 'Ganzer Kuchen, ein Stück weg, leer.',
-  banane: 'Banane, geschält, aufgegessen.',
+  ei: 'Zuerst das Ei. Dann schlüpft das Küken. Zum Schluss ist es da!',
+  blume: 'Zuerst der Samen. Dann wächst die Pflanze. Zum Schluss die Blume!',
+  apfel: 'Zuerst ist der Apfel ganz. Dann angebissen. Zum Schluss aufgegessen.',
+  schneemann: 'Zuerst ist der Schneemann ganz. Dann schmilzt er. Zum Schluss eine Pfütze.',
+  kerze: 'Zuerst ist die Kerze lang. Dann brennt sie ab. Zum Schluss ist sie aus.',
+  frosch: 'Zuerst der Laich. Dann die Kaulquappe. Zum Schluss der Frosch!',
+  raupe: 'Zuerst die Raupe. Dann die Puppe. Zum Schluss der Schmetterling!',
+  malen: 'Zuerst ist das Blatt leer. Dann wird gemalt. Zum Schluss eine Sonne!',
+  geschenk: 'Zuerst ist es eingepackt. Dann geht es auf. Zum Schluss ein Teddy!',
+  kuchen: 'Zuerst ist der Kuchen ganz. Dann fehlt ein Stück. Zum Schluss nur Krümel.',
+  banane: 'Zuerst ist die Banane zu. Dann geschält. Zum Schluss aufgegessen.',
 };
 
 /** Figuren: id, wie Fips sie anspricht. */
@@ -232,6 +258,20 @@ export const giftName = gift => `${cap(gift.the)}!`;
 export const giftMore = gift => `${giftText(gift)} ${T.chest_one}`;
 export const gemMore = () => `${T.gem} ${T.chest_one}`;
 
+/**
+ * Wie die Computerstimme einen Clip sprechen soll, wenn das nicht der Text selbst ist (für tools/gen-audio.py):
+ * Silben einzeln mit kurzen Pausen („Po – ny!" -> „Po [[slnc 350]] ni!") und Silben, die anders geschrieben werden müssen.
+ */
+export function sayForms() {
+  const out = {};
+  for (const id of SYL_WORDS) {
+    const w = WORDS[id];
+    if (w.syl.length > 1) out[T.silben_wort(id)] = w.syl.map((_, k) => sylSay(id, k)).join(' [[slnc 350]] ') + '!';
+    w.syl.forEach((x, k) => { if (sylSay(id, k) !== x) out[x] = sylSay(id, k); });
+  }
+  return out;
+}
+
 /** Jeder Satz, der je gesprochen werden kann (für tools/gen-audio.py). */
 export function allTexts(extra = []) {
   const out = [];
@@ -246,17 +286,22 @@ export function allTexts(extra = []) {
   const things = Object.keys(THINGS);
   for (let n = 1; n <= 20; n++) add(T.genau(n));
   for (let n = 1; n <= 10; n++) for (const thing of things) { add(T.einpacken(n, thing)); add(T.eingepackt(n, thing)); }
-  for (let want = 1; want <= 10; want++) for (let have = 1; have < want; have++) add(T.brauchen(have, want));
+  for (let want = 1; want <= 10; want++) { add(T.leer(want)); for (let have = 1; have < want; have++) add(T.brauchen(have, want)); }
   for (let n = 1; n <= 10; n++) add(T.zahl_zeigen(n));
+  for (let n = 1; n <= 20; n++) add(T.zahl_ist(n));
+  for (let n = 1; n <= 4; n++) add(T.getrommelt(n));
   for (const thing of things) for (const by of [1, 2]) for (const plus of [true, false]) add(T.dazu(thing, by, plus));
-  for (const thing of things) for (const adj of Object.keys(ADJ)) add(T.groesse(thing, adj));
-  for (const thing of things) for (const where of Object.keys(WHERE)) add(T.raum(thing, where));
-  for (const s of Object.keys(SHAPES)) add([T.form_wo(s), T.form_done(s)]);
+  for (const thing of things) for (const adj of Object.keys(ADJ)) add([T.groesse(thing, adj), T.groesse_done(thing, adj)]);
+  for (const thing of things) for (const where of Object.keys(WHERE)) add([T.raum(thing, where), T.raum_done(thing, where)]);
+  for (const s of Object.keys(SHAPES)) add([T.form_wo(s), T.form_done(s), T.form_info(s)]);
+  for (const c of Object.keys(COLOR_BASE)) add(T.muster_done(c));
+  for (const cat of Object.keys(CAT_TIPP)) add(T.passt_tipp(cat));
   for (const c of Object.keys(COLOR_WORDS)) add([COLOR_WORDS[c][0], T.farbe_wo(c)]);
   for (let n = 1; n <= 21; n++) add(gemsText(n));
   for (const L of LETTER_LIST) add(T.buchstabe_done(L));
   for (const id of Object.keys(WORDS)) add([nameIt(id), T.wort(id)]);
-  for (const id of Object.keys(WORDS)) for (const cat of Object.keys(NOT_CAT)) if (cat !== WORDS[id].cat) add(T.passt_not(id, cat));
+  for (const [cat, ids] of Object.entries(PASST_GROUPS)) for (const [other, odds] of Object.entries(PASST_GROUPS)) if (other !== cat) for (const id of odds) add(T.passt_why(id, cat));
+  for (const id of SYL_WORDS) { add(T.silben_wort(id)); WORDS[id].syl.forEach(x => add(x)); }
   for (const [a, b] of RHYMES) add([T.reim(a), T.reim(b), T.reim_done(a, b), T.reim_done(b, a)]);
   for (const ids of Object.values(SOUNDS).filter(l => l.length > 1)) for (const a of ids) { add(T.anlaut(a)); for (const b of ids) if (a !== b) add(T.anlaut_done(a, b)); }
   add(gemMore());

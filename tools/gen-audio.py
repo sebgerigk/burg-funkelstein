@@ -122,12 +122,18 @@ def main():
     index = {}
     made = 0
     texts = collect()
+    # Manche Clips spricht die Stimme anders, als sie geschrieben sind: Silben mit Pausen („Po – ny!")
+    # und Silben in Lautschrift („ny" -> „ni"). Die Liste schreibt tools/list-texts.mjs nach say.json.
+    say_path = os.path.join(OUT, "say.json")
+    say = json.load(open(say_path, encoding="utf-8")) if os.path.exists(say_path) else {}
     for k, text in enumerate(texts, 1):
-        name = hashlib.sha1((VERSION + "|" + VOICE + "|" + text).encode("utf-8")).hexdigest()[:12] + ".m4a"
+        spoken = say.get(text, text)
+        key = text if spoken == text else text + "|" + spoken
+        name = hashlib.sha1((VERSION + "|" + VOICE + "|" + key).encode("utf-8")).hexdigest()[:12] + ".m4a"
         target = os.path.join(OUT, name)
         if not os.path.exists(target):
             print(f"[{k}/{len(texts)}] {text}", flush=True)
-            render(text, target)
+            render(spoken, target)
             made += 1
         index[text] = name
     # Clips entfernen, die nicht mehr gebraucht werden
