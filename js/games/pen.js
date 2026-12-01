@@ -4,8 +4,15 @@
 // Hat eine Berührung kaum etwas gemalt, wenn ein Finger dazukommt, war sie wohl der Handballen:
 // Dann gilt der neue Finger, und die alte Berührung wird still verworfen.
 
-const PALM = 46;          // ab dieser Kontaktbreite (CSS-Pixel) ist es kein Finger mehr
+// Ab dieser Kontaktbreite (CSS-Pixel) ist es kein Finger mehr. Safari auf dem iPad meldet die doppelte, grob
+// gestufte Kontaktgröße von iOS: eine leicht aufgesetzte Fingerkuppe etwa 42, ein fest oder flach aufgelegter
+// Kinderfinger 63 oder 84 Pixel. Die Grenze lag früher bei 46 – dann malte ein fest drückender Finger gar nicht,
+// oder sein Strich verschwand mittendrin. Die Hand ist breiter; kommt sie zuerst auf, hilft ohnehin BARELY.
+export const PALM = 100;
 const BARELY = 14;        // so wenig (Pixel) hat eine Berührung gemalt, die wahrscheinlich die Hand war
+
+/** Großer Kontakt: die aufgelegte Hand, kein Finger. */
+export const isPalm = e => e.pointerType === 'touch' && ((e.width || 0) > PALM || (e.height || 0) > PALM);
 
 /**
  * el: die Zeichenfläche. Rückrufe bekommen PointerEvents:
@@ -14,13 +21,15 @@ const BARELY = 14;        // so wenig (Pixel) hat eine Berührung gemalt, die wa
  */
 export function penInput(el, { down, move, up, cancel }) {
   let active = null;     // pointerId, der gerade malt
-  let travel = 0, last = null;
+  let travel = 0, last = null, size = 0;
   let penSeen = false;
-  const palm = e => e.pointerType === 'touch' && ((e.width || 0) > PALM || (e.height || 0) > PALM);
+  const palm = isPalm;
+  const sizeOf = e => Math.max(e.width || 0, e.height || 0);
 
   const start = e => {
     active = e.pointerId;
     travel = 0;
+    size = sizeOf(e);
     last = { x: e.clientX, y: e.clientY };
     try { el.setPointerCapture(e.pointerId); } catch { /* egal */ }
     down(e);
@@ -36,8 +45,9 @@ export function penInput(el, { down, move, up, cancel }) {
     if (penSeen && e.pointerType === 'touch') return;
     if (palm(e)) return;
     if (active !== null) {
-      // Schon eine Berührung da: Hat sie kaum gemalt, war sie die Hand – dann malt der neue Finger.
-      if (travel < BARELY) { const old = active; active = null; if (cancel) cancel({ pointerId: old }); start(e); }
+      // Schon eine Berührung da: Hat sie kaum gemalt und ist die neue nicht größer, war die alte die Hand –
+      // dann malt der neue Finger. Ist die neue größer, ist sie die Hand, die sich gerade ablegt.
+      if (travel < BARELY && sizeOf(e) <= size) { const old = active; active = null; if (cancel) cancel({ pointerId: old }); start(e); }
       return;
     }
     start(e);

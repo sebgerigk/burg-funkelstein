@@ -8,6 +8,7 @@ import { T, NUM } from '../content/texts.js';
 import { thingSvg, dieSvg, basketSvg, basketFrontSvg, seesawSvg, clothSvg, fingersSvg, shapeSvg, stairsSvg, GEM_COLORS } from '../art/things.js';
 import { PIPS } from '../art/things.js';
 import { leastSeenFirst, markSeen } from '../engine/storage.js';
+import { isPalm } from './pen.js';
 
 const KINDS = ['edelstein', 'apfel', 'krone', 'hufeisen'];
 const TASKS = 5;
@@ -358,7 +359,7 @@ function mountEinpacken(root, t, api) {
   pile.addEventListener('pointerdown', e => {
     const it = e.target.closest('.item');
     if (!it || it.classList.contains('placed') || finished || busy !== null) return;
-    if (e.pointerType === 'touch' && ((e.width || 0) > 46 || (e.height || 0) > 46)) return;
+    if (isPalm(e)) return;
     busy = e.pointerId;
     const start = { x: e.clientX, y: e.clientY };
     let dragging = false;

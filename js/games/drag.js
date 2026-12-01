@@ -1,6 +1,7 @@
 // Etwas an seinen Platz bringen: ziehen ODER erst das Ding und dann das Ziel antippen.
 // Dreijährige tippen oft lieber, als zu ziehen – beides führt zum Ziel.
 import { sfx } from '../engine/audio.js';
+import { isPalm } from './pen.js';
 
 /**
  * root: Bereich der Aufgabe. items/targets: CSS-Auswahl. tryPlace(item, target) -> true, wenn es passt
@@ -16,7 +17,7 @@ export function pickAndPlace(root, { items, targets, tryPlace }) {
 
   // Immer nur ein Finger zieht; die aufgelegte Hand (großer Kontakt) hebt nichts auf.
   let busy = null;
-  const palm = e => e.pointerType === 'touch' && ((e.width || 0) > 46 || (e.height || 0) > 46);
+  const palm = isPalm;
   root.addEventListener('pointerdown', e => {
     const it = e.target.closest(items);
     if (!it || busy !== null || palm(e)) return;

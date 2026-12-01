@@ -564,3 +564,9 @@ Die Bewertung misst die Vorlage mit denselben Mitteln wie die Zeichnung (Berge u
 Eingestellt mit nachgemachten Kinder-Zeichnungen (`tools/drawcheck.mjs`, 16 je Vorlage und Fall, mit acht verschiedenen Zufallsfolgen geprüft): genau, zittrig (±3 mm), schwankend und verrutscht, in zwei Strichen, ein Berg mehr oder weniger, höher, flacher und gegen den Schatten verschoben gelten in mindestens 88 % der Fälle (meist 95–100 %). Von rechts nach links, halb, gerader Strich, Gekritzel, eine Lücke 2,6-mal so breit, ein Berg in der Mitte nur ein Viertel so hoch, 0,35-fach so klein, doppelt so viele Berge und ein anderes Muster gelten in höchstens 3 %. Im Spiel geprüft mit `tools/wellen-test.cjs`.
 
 Bewusst großzügig: Ein kleiner Berg ganz am Anfang oder Ende zählt wie ein Anlauf; ein etwas niedrigerer Berg (ein Drittel niedriger) ist in Ordnung.
+
+## 19. Fester Finger zählt wieder (01.12.2026)
+
+Rückmeldung: Im Schreibturm folgte die Linie dem Finger oft nicht. Ursache: Jede Berührung, die breiter als 46 Pixel gemeldet wurde, galt als aufgelegte Hand (`js/games/pen.js`, `drag.js`, „In die Kiste" in `zaehlen.js`). Safari auf dem iPad meldet die doppelte, grob gestufte Kontaktgröße von iOS – eine leicht aufgesetzte Fingerkuppe etwa 42 Pixel, ein fest oder flach aufgelegter Finger 63 oder 84 Pixel. So malte ein fest drückender Finger gar nicht, sein Strich verschwand mittendrin, und auch Ziehen und Antippen in „Farben sortieren" und „In die Kiste" konnten ausbleiben.
+
+Jetzt: Die Hand beginnt erst bei 100 Pixeln (eine Grenze für alle drei Stellen, `isPalm` in `pen.js`). Kommen zwei Berührungen fast gleichzeitig, malt die kleinere. Geprüft mit `node tools/touchsize.cjs` (echte Kontaktgrößen über das Chrome-Protokoll): die alte Fassung scheitert an 5 von 6 Prüfungen, die neue besteht alle.
