@@ -659,10 +659,11 @@ svg { display: block; }
 .raum-zone { position: absolute; border-radius: 2vmin; display: grid; place-items: end center; }
 .raum-at { position: absolute; z-index: 2; display: grid; place-items: end center; pointer-events: none; }
 .raum-at .raum-thing { pointer-events: auto; }
-.raum-zone.z-auf, .raum-at.z-auf { left: 26%; top: 10%; width: 38%; height: 34%; }
-.raum-zone.z-unter, .raum-at.z-unter { left: 31%; top: 52%; width: 28%; height: 44%; }
-.raum-zone.z-neben, .raum-at.z-neben { left: 1%; top: 46%; width: 22%; height: 50%; }
-.raum-zone.z-in, .raum-at.z-in { left: 74%; top: 46%; width: 24%; height: 50%; }
+.raum-zone.z-auf, .raum-at.z-auf { left: 18%; top: 10%; width: 38%; height: 34%; }
+.raum-zone.z-unter, .raum-at.z-unter { left: 24%; top: 52%; width: 26%; height: 44%; }
+.raum-zone.z-neben, .raum-at.z-neben { left: 0%; top: 46%; width: 18%; height: 50%; }
+.raum-zone.z-neben2, .raum-at.z-neben2 { left: 57%; top: 46%; width: 19%; height: 50%; }
+.raum-zone.z-in, .raum-at.z-in { left: 79%; top: 62%; width: 19%; height: 34%; }
 .raum-in { display: grid; place-items: end center; padding-bottom: .4vmin; animation: pop .35s both; }
 .raum-in .thing { width: 9vmin; height: 9vmin; }
 .raum-start { width: 16vmin; display: grid; place-items: center; }
@@ -706,10 +707,46 @@ svg { display: block; }
 .age-pick .btn { font-size: 22px; padding: .5em 1em; }
 .age-hint { font-size: 14px; color: #5a4a6a; line-height: 1.4; }
 
+/* ---------- QA-Panel Runde 2 ---------- */
+/* Solange Fips erklärt, sieht man es: die Antworten sind etwas blasser, danach „wachen" sie auf */
+.task-area.listening .task { filter: saturate(.6) brightness(.97); transition: filter .2s; }
+.task-area .task { transition: filter .3s; }
+/* Ende der Runde ohne Truhe: das Pony ist am Ziel */
+.goal-pony { width: 34vmin; animation: hop .5s ease 2; }
+.goal-pony svg { width: 100%; height: auto; }
+/* Bilderwand in der Burg: ein großes Bild, antippen zeigt alle */
+.gallery-btn { position: absolute; right: 2.4vmin; top: 13vmin; z-index: 5; width: 19vmin; padding: .8vmin; background: #fff; border: .7vmin solid #8a5530; border-radius: 1.2vmin; box-shadow: 0 .8vmin 0 rgba(61, 43, 74, .35); }
+.gallery-btn svg, .wall-pic svg { width: 100%; height: auto; }
+.gallery-wall { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(61, 43, 74, .45); }
+.wall { display: grid; grid-template-columns: repeat(3, 28vmin); gap: 3vmin; padding: 4vmin; border-radius: 3vmin; background: #e8d2aa; border: .7vmin solid #8a5530; box-shadow: 0 1vmin 0 rgba(61, 43, 74, .4); }
+.wall-pic { background: #fff; border: .6vmin solid #8a5530; border-radius: 1vmin; padding: 1vmin; }
+.castle-scene.night .sun { display: none; }
+.castle-figure.dance { animation: gHop .6s ease-in-out infinite; }
+.feast-cake { position: absolute; left: 50%; bottom: 3vmin; width: 18vmin; translate: -50% 0; z-index: 4; animation: pop .5s both; pointer-events: none; }
+.feast-cake svg { width: 100%; height: auto; }
+/* Name mit Bindestrich, Hinweis-Punkt beim Weitermalen */
+.name-row .name-sep { font-style: normal; font-weight: 900; font-size: 6.4vmin; color: rgba(61, 43, 74, .35); align-self: center; }
+.more-dot { fill: rgba(255, 210, 63, .6); stroke: var(--gold); stroke-width: 4; transform-box: fill-box; transform-origin: center; animation: ringPulse 1s ease-in-out 4; }
+.syl-arcs .arc.lit { border-color: var(--gold); }
+/* Mengen über fünf im Zehnerfeld auf den Karten; bis 20 zwei Felder übereinander */
+.mini.framed { display: grid; place-items: center; }
+.mini.framed .frame { gap: .5vmin; padding: .6vmin; }
+.mini.framed .slot { width: 3.2vmin; height: 3.2vmin; }
+.choices .frame-pair { flex-direction: column; }
+.choices.s20 .slot { width: 3.8vmin; height: 3.8vmin; }
+.box .frame-pair { flex-direction: column; gap: .8vmin; }
+.box.s20 .slot, .crate .frame-pair .slot { width: 6vmin; height: 6vmin; }
+/* Abstände zwischen Zielen (mindestens etwa 40 px) */
+.gem-rows { gap: 6vmin; }
+.odd-wrap { gap: 5.2vmin; }
+/* Alterskarte: schlichte Knöpfe für Erwachsene */
+.age-btn { padding: 10px 18px; font: 700 18px system-ui, sans-serif; color: var(--violet); border: 2px solid var(--violet); border-radius: 12px; background: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .cloud-a, .cloud-b, .logo-row span, .fips-btn, .title-fips, .fig-bob, .gift .cloth, .twinkle, .notes, .sun-rays, .flame, .firefly, .twinkle-slow { animation: none; }
   /* Endlos-Schleifen nur einmal, Konfetti steht still, kein Wackeln, kein Hineinzoomen */
-  .screen-title .start, .go-on, .round-btn.suggest, .station.next, .map-flag, .steps i { animation-iteration-count: 1 !important; }
+  .screen-title .start, .go-on, .round-btn.suggest, .station.next { animation-iteration-count: 1 !important; }
+  .map-flag-cloth, .castle-figure.dance, .more-dot { animation: none !important; }
+  .steps i { animation: none !important; opacity: 1; }
   .glow { animation: none !important; }
   .hand.tapping { animation: none; }
   .confetti i { animation: none; top: auto; bottom: calc(var(--y, 50) * 1%); opacity: .9; }

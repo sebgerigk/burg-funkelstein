@@ -44,8 +44,9 @@ export const PLACES = {
     built: true,
     stations: [
       { id: 'musik-silben', title: 'Silben trommeln', game: 'musik', opts: { kind: 'silben' } },
-      { id: 'musik-reime', title: 'Reime', game: 'musik', opts: { kind: 'reime' } },
-      { id: 'musik-anlaut', title: 'Wie fängt es an?', game: 'musik', opts: { kind: 'anlaut' } },
+      // Reime und Anfangslaute hören Kinder meist erst mit vier bis fünf Jahren heraus: erst ab „Groß"
+      { id: 'musik-reime', title: 'Reime', game: 'musik', opts: { kind: 'reime' }, minStep: 2 },
+      { id: 'musik-anlaut', title: 'Wie fängt es an?', game: 'musik', opts: { kind: 'anlaut' }, minStep: 2 },
       { id: 'musik-echo', title: 'Glocken-Echo', game: 'musik', opts: { kind: 'echo' } },
     ],
   },

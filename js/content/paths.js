@@ -113,12 +113,15 @@ export const FORMEN_ITEMS = {
   tanne: { strokes: ['M200 36 L122 116 H160 L104 190 H296 L240 116 H278 L200 36', 'M200 190 V228'], fill: [[0, '#5cc96b']] },
 };
 
+// Schräge Striche (Haus, Fahne, Dreieck, Tanne) und die Mondsichel erst auf Stufe 4.
 export const FORMEN = [
   ['kreis', 'kreuz', 'ei', 'bogen', 'ballon', 'schneemann', 'apfel'],
   ['kreis', 'kreuz', 'bogen', 'bogen2', 'ballon', 'schneemann', 'apfel', 'sonne'],
-  ['quadrat', 'haus', 'sonne', 'rechteck', 'fahne', 'mond', 'kreuz', 'ballon'],
+  ['quadrat', 'rechteck', 'sonne', 'kreuz', 'ballon', 'apfel', 'schneemann', 'ei'],
   ['dreieck', 'herz', 'tanne', 'turm', 'haus', 'quadrat', 'fahne', 'mond', 'sonne', 'rechteck'],
 ];
+// Zu verwickelt zum freien Abmalen: auf Stufe 4 mit blassem Schatten statt frei
+export const NOT_FREE = ['tanne', 'turm'];
 
 export const SPUREN = {
   wege: WEGE.map(list => list.map(one)),

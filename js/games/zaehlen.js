@@ -100,7 +100,7 @@ function makeTasks({ kind }, step) {
       const missing = step === 3 ? rnd(1, 4) : rnd(1, 3);
       const want = start + missing;
       const onStairs = new Set(Array.from({ length: 5 }, (_, k) => start + k));
-      const pool = shuffle([want - 2, want + 2, want - 3, want + 3, start - 1, start + 5, want + 10].filter(v => v >= 1 && v <= 20 && v !== want && !onStairs.has(v)));
+      const pool = shuffle([...new Set([want - 2, want + 2, want - 3, want + 3, start - 1, start + 5, start - 2, start + 6])].filter(v => v >= 1 && v <= 20 && v !== want && !onStairs.has(v)));
       return { kind, step, start, missing, n: want, options: shuffle([want, ...pool.slice(0, 2)]), readAloud: true };
     }
     // Wo sind mehr? Zwei Mengen mit Abstand (Klein mindestens 2). Klein fragt nur „mehr".
@@ -120,27 +120,30 @@ function makeTasks({ kind }, step) {
 // Formen erkennen: Klein Kreis, Dreieck, Quadrat; Groß mehr Formen, gedreht, mit ähnlichen daneben.
 const SHAPE_SETS = [['kreis', 'dreieck', 'quadrat'], ['kreis', 'dreieck', 'quadrat', 'herz', 'stern'],
   ['kreis', 'dreieck', 'quadrat', 'rechteck', 'herz', 'stern'], ['kreis', 'dreieck', 'quadrat', 'rechteck', 'herz', 'stern']];
-const CONFUSE = { quadrat: 'rechteck', rechteck: 'quadrat', dreieck: 'stern', stern: 'dreieck', kreis: 'herz', herz: 'kreis' };
+// Ähnliche Form daneben (Stufe 4) – aber nie Quadrat neben dem gesuchten Rechteck: Ein Quadrat IST ein Rechteck.
+const CONFUSE = { quadrat: 'rechteck', dreieck: 'stern', stern: 'dreieck', kreis: 'herz', herz: 'kreis' };
 function makeFormen(step) {
   const set = SHAPE_SETS[step];
   const n = step >= 2 ? 4 : 3;
   const targets = leastSeenFirst(set, s => 'form:' + s);
   return Array.from({ length: TASKS }, (_, i) => {
     const target = targets[i % targets.length];
-    let others = shuffle(set.filter(s => s !== target));
+    let others = shuffle(set.filter(s => s !== target && !(target === 'rechteck' && s === 'quadrat')));
     if (step === 3 && set.includes(CONFUSE[target])) others = [CONFUSE[target], ...others.filter(s => s !== CONFUSE[target])];
     const shapes = shuffle([target, ...others.slice(0, n - 1)]);
     const colors = shuffle(GEM_COLORS);
+    // Gedreht wird erst ab „Groß"; ein Quadrat höchstens leicht (stark gedreht sieht es aus wie eine Raute).
+    const rotOf = s => (step < 2 ? 0 : s === 'quadrat' ? pick([0, 10, -15, 20]) : pick([0, 15, 30, -20, 45, 90]));
     return {
-      kind: 'formen', step, target,
-      cards: shapes.map((s, k) => ({ s, color: colors[k % colors.length], rot: step >= 2 ? pick([0, 15, 30, -20, 45, 90]) : 0, size: step >= 1 ? pick([0.7, 0.85, 1]) : 1 })),
+      kind: 'formen', step, target, intro: step <= 1 && i === 0,
+      cards: shapes.map((s, k) => ({ s, color: colors[k % colors.length], rot: rotOf(s), size: step >= 1 ? pick([0.7, 0.85, 1]) : 1 })),
     };
   });
 }
 
-// Groß und klein: Stufe 1 zwei Dinge (groß/klein), dann drei und vier (größte/kleinste), Stufe 4 ordnen.
+// Groß und klein: Stufe 1 zwei Dinge (groß/klein), dann drei und vier (größte/kleinste), Stufe 4 vier ordnen.
 function makeGroesse(step) {
-  const n = [2, 3, 4, 3][step];
+  const n = [2, 3, 4, 4][step];
   const SIZES = { 2: [1, 0.55], 3: [1, 0.74, 0.5], 4: [1, 0.84, 0.68, 0.52] };
   return Array.from({ length: TASKS }, (_, i) => {
     const thing = KINDS[(i + rnd(0, 3)) % KINDS.length];
@@ -222,7 +225,7 @@ function choose(root, choices, want, api, { say, seen, onRight } = {}) {
 function mountZaehlen(root, t, api) {
   // Das Feld ist 78 vmin breit: 1 Einheit = 0,78 vmin. Viele Dinge -> etwas kleiner, aber nie winzig.
   const size = t.n <= 5 ? 13 : t.n <= 10 ? 10.5 : 8;
-  const pos = positions(t.n, 100, 58, size / 0.78 * 1.12);
+  const pos = positions(t.n, 100, 58, size / 0.78 * (t.n <= 10 ? 1.25 : 1.12));   // bis zehn: mindestens etwa 40 px Abstand
   const slots = slotsFor(Math.max(...t.options));
   const choice = v => (t.digits ? digitCard(v) : frameHtml(slots, v, t.thing, t.color));
   root.innerHTML = `<div class="count-wrap">
@@ -297,7 +300,7 @@ function mountEinpacken(root, t, api) {
       teach: async () => {
         // Was ist schon drin? Fips zählt die Fächer, dann sagt er, wie viele es sein sollen.
         if (inBox.length) await countAlong(api, slots.slice(0, inBox.length));
-        if (inBox.length !== t.n) await api.say(inBox.length > t.n ? T.zuviel : T.brauchen(Math.max(1, inBox.length), t.n));
+        if (inBox.length !== t.n) await api.say(inBox.length > t.n ? T.zuviel : inBox.length === 0 ? T.leer(t.n) : T.brauchen(inBox.length, t.n));
       },
     });
   }
@@ -345,7 +348,7 @@ function mountEinpacken(root, t, api) {
       markSeen(`einpacken:${t.n}`);
       api.correct({ target: box, say: T.eingepackt(t.n, t.thing) }).then(() => api.done());
     } else {
-      const say = inBox.length > t.n ? T.zuviel : inBox.length === 0 ? T.leer : T.brauchen(inBox.length, t.n);
+      const say = inBox.length > t.n ? T.zuviel : inBox.length === 0 ? T.leer(t.n) : T.brauchen(inBox.length, t.n);
       api.wrong({ target: box, say });
     }
   });
@@ -469,6 +472,8 @@ function mountDazu(root, t, api) {
 /** Eine Menge auf einer Karte: Würfelbild, Reihe, Finger oder durcheinander. */
 function cardHtml(v, t) {
   if (t.layout === 'fingers') return `<span class="mini fingers">${fingersSvg(v)}</span>`;
+  // Mehr als fünf lose verstreut kann man kaum zählen: dann im Zehnerfeld
+  if (t.layout === 'scatter' && v > 5) return `<span class="mini framed">${frameHtml(10, v, t.thing || 'edelstein', t.color)}</span>`;
   let pts;
   if (t.layout === 'pips' && PIPS[v]) pts = PIPS[v].map(([x, y]) => ({ x, y }));
   else if (t.layout === 'row') {
@@ -485,8 +490,15 @@ function mountBlick(root, t, api) {
   </div>`;
   const holder = root.querySelector('.die-holder');
   const choices = root.querySelector('.choices');
-  // Stufe 4: Der Würfel ist nur kurz zu sehen – auf einen Blick erkennen statt abzählen.
-  if (t.flash) api.ready.then(() => wait(1300)).then(() => { if (api.alive() && !root.classList.contains('solved')) { holder.classList.add('covered'); sfx('whoosh'); } });
+  // Stufe 4: Der Würfel ist erst nach der Ansage zu sehen, und nur kurz – auf einen Blick erkennen statt abzählen.
+  if (t.flash) {
+    holder.classList.add('covered');
+    api.ready.then(() => wait(300)).then(() => {
+      if (!api.alive()) return;
+      holder.classList.remove('covered');
+      setTimeout(() => { if (api.alive() && !root.classList.contains('solved')) { holder.classList.add('covered'); sfx('whoosh'); } }, 1300);
+    });
+  }
   api.setAnswer(choices.querySelector(`[data-v="${t.n}"]`), {
     teach: async () => {
       holder.classList.remove('covered');
@@ -577,6 +589,11 @@ function mountTreppe(root, t, api) {
     });
   }
   api.setAnswer(choices.querySelector(`[data-v="${t.n}"]`), { teach: () => countAlong(api, steps.slice(0, t.missing), t.start - 1) });
+  // Daneben: Fips sagt, welche Zahl das war – so lernt das Kind die Zahlen bis 20 kennen.
+  choices.addEventListener('click', e => {
+    const c = e.target.closest('.choice');
+    if (c && Number(c.dataset.v) !== t.n && !root.classList.contains('solved')) api.say(T.zahl_ist(Number(c.dataset.v)));
+  }, true);
   choose(root, choices, t.n, api, {
     seen: `treppe:${t.n}`,
     onRight: () => {
@@ -592,14 +609,23 @@ function mountTreppe(root, t, api) {
 function mountFormen(root, t, api) {
   root.innerHTML = `<div class="shapes-wrap"><div class="choices n${t.cards.length}">${t.cards.map((c, k) => `<button class="choice card square shape-card" data-k="${k}" data-s="${c.s}">${shapeSvg(c.s, c.color, c.rot, c.size)}</button>`).join('')}</div></div>`;
   const choices = root.querySelector('.choices');
-  api.setAnswer(choices.querySelector(`[data-s="${t.target}"]`));
+  const cards = [...choices.querySelectorAll('.choice')];
+  // Klein, erste Aufgabe: Fips stellt die Formen erst vor („Der Kreis! Das Dreieck! …").
+  if (t.intro) api.ready.then(() => api.listen((async () => {
+    for (const c of cards) { if (!api.alive()) return; c.classList.add('help-count'); await Promise.race([api.talk(T.form_done(c.dataset.s)), wait(1400)]); c.classList.remove('help-count'); }
+    await api.say(T.form_wo(t.target));
+  })()));
+  // Hilfe: Fips sagt, was die Form ausmacht („Ein Dreieck hat drei Ecken.").
+  api.setAnswer(choices.querySelector(`[data-s="${t.target}"]`), { teach: () => api.say(T.form_info(t.target)) });
+  const card = t.cards.find(c => c.s === t.target);
   choices.addEventListener('click', e => {
     const c = e.target.closest('.choice');
     if (!c || root.classList.contains('solved')) return;
     if (c.dataset.s === t.target) {
       root.classList.add('solved');
       markSeen('form:' + t.target);
-      api.correct({ target: c, say: T.form_done(t.target) }).then(() => api.done());
+      const say = t.target === 'quadrat' && Math.abs(card.rot) >= 10 ? T.form_gedreht : T.form_done(t.target);
+      api.correct({ target: c, say, keep: true }).then(() => api.done());
     } else api.wrong({ target: c });
   });
 }
@@ -612,15 +638,20 @@ function mountGroesse(root, t, api) {
     ${t.ask === 'ordnen' ? `<div class="size-line">${ranked.map(() => '<span class="size-slot"></span>').join('')}</div>` : ''}</div>`;
   const row = root.querySelector('.size-row');
   const items = [...row.querySelectorAll('.size-item')];
+  // Hilfe: Die Dinge hüpfen nacheinander vom kleinsten bis zum größten, Fips sagt „klein, größer, am größten".
+  const teach = async () => {
+    api.say(T.groesse_tipp);
+    for (const r of ranked) { if (!api.alive()) return; const it = items[r.k]; it.classList.add('help-count'); sfx('pop'); await wait(650); it.classList.remove('help-count'); }
+  };
   if (t.ask !== 'ordnen') {
     const want = (t.ask === 'gross' || t.ask === 'groesste') ? ranked[ranked.length - 1].k : ranked[0].k;
-    api.setAnswer(items[want]);
+    api.setAnswer(items[want], { teach });
     row.addEventListener('click', e => {
       const c = e.target.closest('.size-item');
       if (!c || root.classList.contains('solved')) return;
       if (Number(c.dataset.k) === want) {
         root.classList.add('solved');
-        api.correct({ target: c }).then(() => api.done());
+        api.correct({ target: c, say: T.groesse_done(t.thing, t.ask), keep: true }).then(() => api.done());
       } else api.wrong({ target: c });
     });
     return;
@@ -628,7 +659,7 @@ function mountGroesse(root, t, api) {
   // Ordnen: vom kleinsten bis zum größten antippen; jedes rückt in die Reihe unten.
   const line = [...root.querySelectorAll('.size-slot')];
   let next = 0;
-  const setNext = () => api.setAnswer(items[ranked[next].k]);
+  const setNext = () => api.setAnswer(items[ranked[next].k], { teach });
   setNext();
   row.addEventListener('click', e => {
     const c = e.target.closest('.size-item');
@@ -644,7 +675,7 @@ function mountGroesse(root, t, api) {
       api.progress();
       if (next === ranked.length) {
         root.classList.add('solved');
-        api.correct({ target: line[line.length - 1] }).then(() => api.done());
+        api.correct({ target: line[line.length - 1], say: T.ordnen_done, keep: true }).then(() => api.done());
       } else setNext();
     } else api.wrong({ target: c });
   });
@@ -663,7 +694,9 @@ export const zaehlen = {
   },
   // Für tools/audit.mjs: Wo „gleich viele" die Antwort sein kann, muss die Frage es auch sagen.
   check: t => {
-    if (t.kind === 'mehr' && (t.equal || t.withEqual) && ![prompt(t)].flat().some(x => /gleich/.test(x))) return 'gleich viele möglich, aber nicht gefragt';
+    if (t.kind === 'mehr' && (t.equal || t.withEqual) && ![prompt(t)].flat().some(x => /genauso viele/.test(x))) return 'genauso viele möglich, aber nicht gefragt';
+    if (t.kind === 'treppe') { const on = Array.from({ length: 5 }, (_, k) => t.start + k); if (t.options.some(v => v !== t.n && on.includes(v))) return 'falsche Karte steht auf der Treppe'; }
+    if (t.kind === 'blick' && t.layout === 'pips') return 'Würfelbild auf den Karten';
     if (t.kind === 'mehr' && t.step <= 1 && (t.withEqual || t.q !== 'mehr')) return 'Klein fragt nur nach „mehr"';
     if (t.options && new Set(t.options).size !== t.options.length) return 'doppelte Antwort';
     if (t.kind === 'blick' && t.options.some(v => v > 6)) return 'mehr als ein Würfel zeigt';
@@ -676,7 +709,9 @@ export const zaehlen = {
     return (M[t.kind] || mountMehr)(root, t, api);
   },
   /** Alles, was in den Aufgaben gesprochen wird (zum Vorladen). */
-  texts: t => [prompt(t), ...NUM.slice(1, 21), T.wieviele, T.wieviele_zahl, T.nochmal_zaehlen, T.zuviel, T.leer, T.jetzt, T.zudecken, T.ordnen, T.gleich,
+  texts: t => [prompt(t), ...NUM.slice(1, 21), T.wieviele, T.wieviele_zahl, T.nochmal_zaehlen, T.zuviel, t.n ? T.leer(Math.min(10, t.n)) : '', T.jetzt, T.zudecken, T.ordnen, T.gleich,
+    t.kind === 'formen' ? [T.form_info(t.target), T.form_gedreht] : '', t.kind === 'groesse' ? [T.groesse_tipp, T.ordnen_done, t.ask !== 'ordnen' ? T.groesse_done(t.thing, t.ask) : ''] : '',
+    t.kind === 'treppe' ? t.options.map(T.zahl_ist) : '',
     t.n ? T.genau(t.result || t.n) : '', t.kind === 'einpacken' ? T.eingepackt(t.n, t.thing) : '',
     t.kind === 'dazu' ? T.dazu(t.thing, t.by, t.plus) : '', t.kind === 'formen' ? T.form_done(t.target) : ''].flat(),
 };

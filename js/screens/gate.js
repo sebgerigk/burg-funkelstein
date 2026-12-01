@@ -3,7 +3,7 @@ import { h, rnd, shake } from '../engine/util.js';
 import { ICON } from '../art/icons.js';
 
 /** Zeigt die Sperre über dem aktuellen Bildschirm. onPass wird nach der richtigen Antwort aufgerufen. */
-export function openGate(onPass) {
+export function openGate(onPass, onCancel) {
   let a, b, entry = '';
   const el = h(`<div class="gate">
     <div class="gate-card panel">
@@ -24,7 +24,7 @@ export function openGate(onPass) {
     q.textContent = `Wie viel ist ${a} × ${b}?`;
     out.textContent = '';
   };
-  const close = () => el.remove();
+  const close = () => { el.remove(); if (onCancel) onCancel(); };
 
   el.querySelector('.gate-close').addEventListener('click', close);
   el.addEventListener('click', e => { if (e.target === el) close(); });

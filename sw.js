@@ -2,7 +2,7 @@
 // Beim Hinzufügen von Dateien: CORE ergänzen und CACHE hochzählen (tools/check.mjs prüft das).
 // Strategie: alles aus dem Cache beantworten und im Hintergrund auffrischen –
 // so startet die App sofort und holt sich Updates beim nächsten Öffnen mit Netz.
-const CACHE = 'funkelstein-v9';
+const CACHE = 'funkelstein-v10';
 
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/app.js', 'js/engine/audio.js', 'js/engine/level.js',

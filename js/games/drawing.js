@@ -141,7 +141,10 @@ export const DRAW_RULES = [
 // Buchstaben (erst ab Stufe 3) teilen sich viele Striche (E/F, M/N, O/U) – deshalb genauer.
 const LETTER_RULES = [null, null, { tol: 17, cov: 0.9, worst: 0.82, prec: 0.86 }, { tol: 15, cov: 0.9, worst: 0.82, prec: 0.88 }];
 export const letterRule = step => ({ ...LETTER_RULES[Math.max(2, step)], normalize: false });
-/** Regel für eine Aufgabe: beim freien Malen darf die Zeichnung verschoben sein. */
-export const ruleFor = (step, free) => ({ ...DRAW_RULES[step], normalize: !!free });
+/**
+ * Regel für eine Aufgabe: Beim freien Malen darf die Zeichnung verschoben sein, und es zählt vor allem, dass die
+ * Vorlage getroffen ist – malt das Kind eine Tür oder ein Fenster dazu, ist das kein Fehler (Genauigkeit nur gegen Gekritzel).
+ */
+export const ruleFor = (step, free) => (free ? { ...DRAW_RULES[step], prec: 0.6, normalize: true } : { ...DRAW_RULES[step], normalize: false });
 
 export const passes = (score, rule) => score.coverage >= rule.cov && score.worst >= rule.worst && score.precision >= rule.prec;

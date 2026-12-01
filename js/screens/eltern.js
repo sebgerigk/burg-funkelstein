@@ -3,7 +3,7 @@ import { register, go } from '../engine/router.js';
 import { getState, settings, setSetting, resetProgress } from '../engine/storage.js';
 import { stepOf } from '../engine/level.js';
 import { applyAudioSettings } from '../engine/audio.js';
-import { cleanName } from '../games/spuren.js';
+import { cleanName, nameLetters } from '../games/spuren.js';
 import { lastDays, minutesToday } from '../engine/playtime.js';
 import { PLACES, PLACE_ORDER } from '../content/places.js';
 import { GIFTS } from '../content/castle.js';
@@ -15,10 +15,11 @@ const STEP_LABEL = ['Klein 1', 'Klein 2', 'Groß 1', 'Groß 2'];
 function nameNote(raw, caps) {
   const chars = cleanName(raw);
   if (!chars.length) return 'Ohne Namen ist die Station nicht zu sehen.';
-  const shown = caps ? chars.join('').toUpperCase() : chars[0].toUpperCase() + chars.slice(1).join('').toLowerCase();
+  const shown = nameLetters(raw, caps).map(l => (l.sepBefore ? '-' : '') + l.ch).join('');
   const typed = [...String(raw || '')].filter(c => /\p{L}/u.test(c));
   const notes = [];
   if (typed.length > 12) notes.push('Es passen höchstens zwölf Buchstaben.');
+  if (/[^A-Za-zÄÖÜäöüßÉÈÊÀÁÂÇÑÓÔÍÚéèêàáâçñóôíú\s-]/.test(String(raw || ''))) notes.push('Zeichen außer Buchstaben und Bindestrich werden weggelassen.');
   if (typed.some(c => /[ÉÈÊÀÁÂÇÑÓÔÍÚéèêàáâçñóôíú]/.test(c))) notes.push('Buchstaben mit Akzent schreibt Ihr Kind ohne Akzent (É wird E).');
   return `Ihr Kind schreibt: <b>${shown}</b>. ${notes.join(' ')}`;
 }
@@ -46,7 +47,7 @@ register('eltern', el => {
         </section>
         <section>
           <h2>Stufe</h2>
-          <p>„Klein" passt für etwa Dreijährige: Zählen bis 6, Linien, Kreis und Kreuz nachfahren, Mengen vergleichen, Farben, Silben und Reime. „Groß" für Vier- und Fünfjährige: Zählen bis 20, Ziffern und Zahlenreihe, „gleich viele", Quadrat, Dreieck und Haus malen, Buchstaben mit ihrem Laut. Bei „Automatisch" passt sich jede Station an: Klappt zweimal fast alles auf Anhieb, wird sie schwerer; braucht Ihr Kind zweimal viel Hilfe, wird sie leichter.</p>
+          <p>„Klein" passt für etwa Dreijährige: Zählen bis 6, Linien, Kreis und Kreuz nachfahren, Mengen vergleichen, Farben, Silben trommeln, Glocken nachspielen. „Groß" für Vier- und Fünfjährige: Zählen bis 20, Ziffern und Zahlenreihe, „genauso viele", Quadrat, Dreieck und Haus malen, Reime, Anfangslaute, Buchstaben. Bei „Automatisch" passt sich jede Station an: Klappt zweimal fast alles auf Anhieb, wird sie schwerer; braucht Ihr Kind zweimal viel Hilfe, wird sie leichter.</p>
           ${seg('stufe', [['auto', 'Automatisch'], ['klein', 'Klein'], ['gross', 'Groß']])}
         </section>
         <section>
@@ -54,11 +55,15 @@ register('eltern', el => {
           <p>Für die Station „Mein Name" im Schreibturm. Wie in der Schule schreibt Ihr Kind den Namen mit großem Anfangsbuchstaben und dann klein (Lena) – so lernt es ihn gleich richtig. Bei „Klein" kommen pro Runde der erste und zwei weitere Buchstaben dran.</p>
           <input class="name-input" type="text" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="z. B. Lena" value="${(s.name || '').replace(/"/g, '')}">
           <p class="hint name-note">${nameNote(s.name, s.nameCaps)}</p>
-          ${seg('nameCaps', [['false', 'Lena (Schulschrift)'], ['true', 'LENA (nur große Buchstaben)']])}
+          ${seg('nameCaps', [['false', 'Lena (Druckschrift wie in der Schule)'], ['true', 'LENA (nur große Buchstaben)']])}
         </section>
         <section>
           <h2>Buchstaben</h2>
-          <p>Fips sagt Buchstaben wie in der Schule mit ihrem Laut, nicht mit dem Namen: Nach dem M hört Ihr Kind „So fängt Mond an!" statt „Em". Buchstaben gibt es erst bei „Groß".</p>
+          <p>Fips nennt Buchstaben nie beim Namen („Em"), sondern über ein Wort, das mit dem Laut anfängt: „So fängt Mond an!". Einzelne Laute kann die Computerstimme nicht sauber sprechen – das machen Sie am besten selbst: „mmm wie Mond". Buchstaben gibt es erst bei „Groß".</p>
+        </section>
+        <section>
+          <h2>Mitmachen</h2>
+          <p>Klatschen Sie Silben mit und sprechen Sie dabei („Ba – na – ne"). Sagen Sie Buchstaben als Laut. Malen Sie dieselben Formen auch mit dicken Wachsmalstiften auf Papier, in den Sand oder mit Kreide – das Malen mit dem Finger auf dem Bildschirm übt den Stift-Griff nicht.</p>
         </section>
         <section>
           <h2>Ton</h2>
@@ -68,6 +73,7 @@ register('eltern', el => {
             <button class="toggle ${s.sounds ? 'on' : ''}" data-flag="sounds">Geräusche</button>
             <button class="toggle ${s.ignoreMute ? 'on' : ''}" data-flag="ignoreMute">Auch bei Stummschaltung spielen</button>
           </div>
+          <p class="hint">Ohne diese Einstellung bleibt die App stumm, wenn das iPad stummgeschaltet ist.</p>
         </section>
         <section>
           <h2>Spielzeit am Tag</h2>

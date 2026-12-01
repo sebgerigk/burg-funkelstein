@@ -6,6 +6,7 @@ import { sfx, preload } from '../engine/audio.js';
 import { replay, wait, confetti, burst } from '../engine/util.js';
 import { GIFTS, giftById, feastDue, feastSoon } from '../content/castle.js';
 import { T, FIGURES, giftName, gemsText } from '../content/texts.js';
+import { picSvg } from '../art/wald.js';
 import { castleScene, giftArt } from '../art/castle.js';
 import { createFips } from '../art/fips.js';
 import { ICON } from '../art/icons.js';
@@ -27,29 +28,38 @@ export function fitThumbs(root) {
   });
 }
 
+/** Ein gemaltes Bild aus dem Schreibturm. */
+const drawingSvg = d => `<svg viewBox="0 0 400 260" aria-hidden="true">${d.strokes.map(p => `<path d="${p}" fill="none" stroke="${d.color || '#9067e0'}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
+
 register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound = false } = {}) => {
   const st = getState();
   const count = GIFTS.filter(g => st.owned[g.id]).length;
   const drawings = (st.drawings || []).slice(-6);
   el.innerHTML = `<div class="castle-view">${castleScene({ owned: st.owned, gems: st.gems, figure: st.figure, highlight, order: GIFTS.map(g => g.id) })}</div>
     <header class="hud"><button class="round-btn back" aria-label="Zurück">${ICON.back}</button><div class="plank">Deine Burg</div><span></span></header>
-    ${drawings.length ? `<div class="gallery" aria-label="Deine Bilder">${drawings.map((d, k) => `<button class="gallery-pic" data-k="${k}">
-      <svg viewBox="0 0 400 260" aria-hidden="true">${d.strokes.map(p => `<path d="${p}" fill="none" stroke="${d.color || '#9067e0'}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg></button>`).join('')}</div>` : ''}`;
-  preload([T.castle, T.castle_empty, T.gallery, T.feast, T.feast_soon, ...GIFTS.filter(g => st.owned[g.id]).map(giftName)]);
+    ${drawings.length ? `<button class="gallery-btn" aria-label="Deine Bilder">${drawingSvg(drawings[drawings.length - 1])}</button>
+      <div class="gallery-wall" hidden><div class="wall">${drawings.map(d => `<span class="wall-pic">${drawingSvg(d)}</span>`).join('')}</div></div>` : ''}`;
+  preload([T.castle, T.castle_empty, T.gallery, T.feast, T.feast_danke, T.feast_soon, ...GIFTS.filter(g => st.owned[g.id]).map(giftName)]);
   const fips = createFips({ autoHide: true });
   el.appendChild(fips.el);
   const scene = el.querySelector('.castle-scene');
 
-  // Burgfest: Bei 8, 16, 24 … Geschenken wird gefeiert – Feuerwerk, alle Tiere hüpfen, die Fahnen wehen.
-  let alive = true;
+  // Burgfest: Bei 8, 16, 24 … Geschenken wird gefeiert – Feuerwerk (zum Antippen), die Figur tanzt, alle Tiere hüpfen,
+  // die Glocken aus dem Musikgarten spielen, ein Kuchen steht auf der Wiese, und Fips bedankt sich.
+  let alive = true, feasting = false;
   if (feastDue(count, st.feasts || 0)) {
     addFeast();
+    feasting = true;
     (async () => {
       sfx('fanfare');
       fips.cheer();
       confetti(90);
       scene.classList.add('feast');
-      await fips.say(T.feast);
+      el.querySelector('.castle-figure').classList.add('dance');
+      el.insertAdjacentHTML('beforeend', `<div class="feast-cake">${picSvg('kuchen')}</div>`);
+      fitThumbs(el.querySelector('.feast-cake'));
+      [0, 1, 2, 3, 2, 1, 0].forEach((b, k) => setTimeout(() => { if (alive) sfx('bell' + b); }, 600 + k * 330));
+      await fips.say([T.feast, T.feast_danke]);
       for (let k = 0; k < 4 && alive; k++) {
         scene.querySelectorAll('.gift').forEach((g, i) => setTimeout(() => { if (alive) replay(g, i % 2 ? 'anim-hop' : 'anim-wiggle'); }, i * 90));
         burst(el.querySelector('.castle-view'), { n: 24, spread: 260 });
@@ -57,6 +67,8 @@ register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound =
         await wait(1400);
       }
       scene.classList.remove('feast');
+      el.querySelector('.castle-figure').classList.remove('dance');
+      feasting = false;
     })();
   } else fips.say(count || st.gems ? (feastSoon(count, st.feasts || 0) ? [T.castle, T.feast_soon] : T.castle) : T.castle_empty);
 
@@ -64,13 +76,20 @@ register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound =
   // Tageslimit erreicht: das neue Geschenk noch ansehen, nach 20 Sekunden verabschiedet sich Fips.
   let byeTimer = 0;
   if (afterRound && timeIsUp()) byeTimer = setTimeout(() => go('pause'), 20000);
-  const gallery = el.querySelector('.gallery');
-  if (gallery) gallery.addEventListener('click', e => {
-    const b = e.target.closest('.gallery-pic');
-    if (!b) return;
+  // Die Bilderwand: Antippen zeigt alle eigenen Bilder groß, noch einmal Antippen schließt sie.
+  const wall = el.querySelector('.gallery-wall');
+  const galleryBtn = el.querySelector('.gallery-btn');
+  if (galleryBtn) galleryBtn.addEventListener('click', () => { sfx('sparkle'); wall.hidden = false; replay(wall, 'pop'); fips.say(T.gallery); });
+  if (wall) wall.addEventListener('click', () => { sfx('tap'); wall.hidden = true; });
+  // Beim Burgfest: Feuerwerk, wohin das Kind tippt
+  el.addEventListener('pointerdown', e => {
+    if (!feasting) return;
+    const dot = document.createElement('i');
+    dot.style.cssText = `position:fixed;left:${e.clientX}px;top:${e.clientY}px;width:1px;height:1px`;
+    document.body.appendChild(dot);
+    burst(dot, { n: 18, spread: 140 });
     sfx('sparkle');
-    replay(b, 'anim-hop');
-    fips.say(T.gallery);
+    setTimeout(() => dot.remove(), 100);
   });
   scene.addEventListener('click', e => {
     const g = e.target.closest('.gift');

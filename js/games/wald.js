@@ -1,10 +1,10 @@
 // Zauberwald: Farben sortieren, Was ist gleich?, Schatten, Memory, Was gehört nicht dazu?,
 // Fahnen-Muster, Was kommt zuerst?, Auf – unter – neben. Denkspiele als Vorstufe zum Programmieren.
 // Stufen 0, 1 = Klein (etwa 3 Jahre), 2, 3 = Groß (etwa 4–5 Jahre).
-import { pick, shuffle, rnd, wait } from '../engine/util.js';
+import { pick, shuffle, rnd, wait, replay } from '../engine/util.js';
 import { sfx } from '../engine/audio.js';
 import { T, COLOR_WORDS, SEQ_TEXT, WHERE, nameIt } from '../content/texts.js';
-import { WORDS } from '../content/words.js';
+import { WORDS, PASST_GROUPS } from '../content/words.js';
 import { leastSeenFirst, markSeen } from '../engine/storage.js';
 import { thingSvg } from '../art/things.js';
 import { COLORS, EMBLEMS, picSvg, gemSvg, shieldSvg, pennantSvg, cardBack, SEQUENCES, seqSvg } from '../art/wald.js';
@@ -12,12 +12,9 @@ import { PICS } from '../art/pics.js';
 import { fitThumbs } from '../screens/castle.js';
 import { pickAndPlace } from './drag.js';
 
-const ANIMALS = ['pony', 'hund', 'katze', 'huhn', 'ente', 'schwan', 'eule', 'igel', 'hase', 'maus', 'fisch'];
-const FLOWERS = ['rose', 'tulpe', 'sonnenblume'];
-const FOOD = ['apfel', 'banane', 'kuerbis', 'kuchen', 'ei'];
-// Klare Oberbegriffe, die Kinder kennen: Tiere, Blumen, Essen (keine „Dinge", kein Pilz).
-const GROUPS = { tier: ANIMALS, blume: FLOWERS, essen: FOOD };
-const ALL = [...ANIMALS, ...FLOWERS, ...FOOD, 'krone', 'brunnen', 'haus', 'turm', 'sonne', 'mond'];
+// Klare Oberbegriffe, die Kinder kennen: Tiere, Blumen, Essen (keine „Dinge", kein Pilz; siehe words.js).
+const GROUPS = PASST_GROUPS;
+const ALL = [...new Set([...Object.values(GROUPS).flat(), 'huhn', 'ente', 'hase', 'fisch', 'krone', 'brunnen', 'haus', 'turm', 'sonne', 'mond'])];
 // Wirklich ähnliche Umrisse für das Schatten-Rätsel auf den höheren Stufen
 const SIMILAR = [['rose', 'tulpe'], ['hund', 'katze'], ['ente', 'schwan'], ['hase', 'katze'], ['apfel', 'kuerbis'], ['huhn', 'eule']];
 const COLOR_IDS = ['rot', 'blau', 'gelb', 'gruen', 'lila'];
@@ -59,7 +56,10 @@ const MAKE = {
   // Stufe 4: nach zwei Merkmalen sortieren – Farbe UND Form (kantiger Edelstein oder runde Perle).
   farben(step) {
     if (step === 2) {
-      const colors = shuffle(MORE_COLORS).slice(0, 6);
+      // Höchstens zwei der Farben, die bei Farbschwäche verschwimmen (Rot, Grün, Braun, Orange), und nie Rot mit Grün
+      let colors;
+      do colors = shuffle(MORE_COLORS).slice(0, 6);
+      while (colors.filter(c => ['rot', 'gruen', 'braun', 'orange'].includes(c)).length > 2 || (colors.includes('rot') && colors.includes('gruen')));
       return { kind: 'farben', mode: 'wort', colors, want: pick(colors) };
     }
     if (step === 3) {
@@ -103,7 +103,7 @@ const MAKE = {
   // Schatten: Klein 3, Groß 4. Stufe 2 und 4: wirklich ähnliche Umrisse nebeneinander (Rose/Tulpe, Hund/Katze …).
   schatten(step) {
     const n = step < 2 ? 3 : 4;
-    const similar = step === 1 || step === 3;
+    const similar = step >= 1;   // ähnliche Umrisse ab Stufe 2, und dann immer (keine leichtere Stufe 3)
     let ids;
     if (similar) {
       const pairs = take(SIMILAR.map(p => p.join('+')), n === 4 ? 2 : 1, 'schatten-paar:').map(p => p.split('+'));
@@ -122,7 +122,7 @@ const MAKE = {
   // Was gehört nicht dazu? Stufe 1: zwei gleiche + eins aus einer anderen Gruppe; 2: zwei verschiedene aus
   // einer Gruppe + eins anderes; 3: drei + eins; 4: vier + eins.
   passt(step) {
-    const cats = step === 3 ? ['tier', 'essen'] : Object.keys(GROUPS);   // nur drei Blumen: für vier gleiche zu wenige
+    const cats = step === 3 ? ['tier', 'essen'] : Object.keys(GROUPS);   // nur drei Blumen: für vier verschiedene zu wenige
     const cat = pick(cats);
     const otherCat = pick(Object.keys(GROUPS).filter(c => c !== cat));
     const group = shuffle(GROUPS[cat]);
@@ -151,7 +151,7 @@ const MAKE = {
     const id = pool[i % pool.length];
     const frames = [0, 1, 2];
     let shuffled = shuffle(frames);
-    while (shuffled.join() === frames.join() || (step === 0 && shuffled[0] === 0)) shuffled = shuffle(frames);
+    while (step > 0 && shuffled.join() === frames.join()) shuffled = shuffle(frames);
     return { kind: 'ablauf', step, id, frames, shuffled, firstOnly: step === 0 };
   },
   // Auf, unter, neben: ein Ding an den richtigen Platz legen. Klein: auf/unter, dann auch in die Kiste; Groß auch neben.
@@ -164,7 +164,7 @@ const MAKE = {
 
 function prompt(t) {
   switch (t.kind) {
-    case 'farben': return t.mode === 'wort' ? T.farbe_wo(t.want) : t.mode === 'zwei' ? T.farben2 : T.farben;
+    case 'farben': return t.mode === 'wort' ? T.farbe_wo(t.want) : t.mode === 'zwei' ? [T.farben2_a, T.farben2] : T.farben;
     case 'paare': return T.paare;
     case 'schatten': return T.schatten;
     case 'memory': return T.memory;
@@ -204,13 +204,13 @@ function mountFarben(root, t, api) {
   if (t.mode === 'wort') return mountFarbwort(root, t, api);
   const two = t.mode === 'zwei';
   const half = Math.ceil(t.gems.length / 2);
-  const row = list => `<div class="gem-row">${list.map(({ g, k }) => `<button class="gem" data-c="${g.c}" data-r="${g.round ? 1 : 0}" data-k="${k}">${gemSvg(g.c, { mark: !two, round: g.round })}</button>`).join('')}</div>`;
+  const row = list => `<div class="gem-row">${list.map(({ g, k }) => `<button class="gem" data-c="${g.c}" data-r="${g.round ? 1 : 0}" data-k="${k}">${gemSvg(g.c, { round: g.round })}</button>`).join('')}</div>`;
   const items = t.gems.map((g, k) => ({ g, k }));
   // Zwei Reihen Steine mit viel Abstand – so erwischt der Finger nicht den Nachbarn.
   root.innerHTML = `<div class="sort-wrap">
     <div class="gem-rows">${row(items.slice(0, half))}${row(items.slice(half))}</div>
     <div class="chest-row">${t.bins.map(b => `<button class="color-chest" data-c="${b.c}" data-r="${b.round ? 1 : 0}" style="--c:${COLORS[b.c]}">
-      <span class="chest-inside"></span><span class="chest-front">${gemSvg(b.c, { mark: !two, round: b.round })}</span></button>`).join('')}</div>
+      <span class="chest-inside"></span><span class="chest-front">${gemSvg(b.c, { round: b.round })}</span></button>`).join('')}</div>
   </div>`;
   let left = t.gems.length;
   const nextGem = () => root.querySelector('.gem:not(.placed)');
@@ -222,7 +222,7 @@ function mountFarben(root, t, api) {
     tryPlace(gem, chest) {
       if (chest !== binOf(gem)) { api.wrong({ target: chest }); api.setAnswer(binOf(gem)); return false; }
       gem.classList.add('placed');
-      chest.querySelector('.chest-inside').insertAdjacentHTML('beforeend', gemSvg(gem.dataset.c, { mark: !two, round: gem.dataset.r === '1' }));
+      chest.querySelector('.chest-inside').insertAdjacentHTML('beforeend', gemSvg(gem.dataset.c, { round: gem.dataset.r === '1' }));
       root.querySelectorAll('.glow').forEach(g => g.classList.remove('glow'));
       sfx('place');
       api.count(COLOR_WORDS[gem.dataset.c][0]);
@@ -237,7 +237,9 @@ function mountFarben(root, t, api) {
 /** Stufe 3: Farbwörter – „Wo ist der orange Stein?" */
 function mountFarbwort(root, t, api) {
   root.innerHTML = `<div class="sort-wrap"><div class="gem-row word">${t.colors.map(c => `<button class="gem choice" data-c="${c}">${gemSvg(c, { mark: false })}</button>`).join('')}</div></div>`;
-  api.setAnswer(root.querySelector(`.gem[data-c="${t.want}"]`));
+  api.setAnswer(root.querySelector(`.gem[data-c="${t.want}"]`), {
+    teach: async () => { root.querySelectorAll(`.gem:not([data-c="${t.want}"])`).forEach(g => g.classList.add('tried')); await api.say(T.farbe_wo(t.want)); },
+  });
   choose(root, '.gem', c => c.dataset.c === t.want, api, { say: COLOR_WORDS[t.want][0] });
 }
 
@@ -249,7 +251,7 @@ function mountPaare(root, t, api) {
     <div class="choices">${t.choices.map((c, k) => `<button class="choice card shield-card" data-k="${k}">${shieldSvg(c)}</button>`).join('')}</div>
   </div>`;
   const right = t.choices.findIndex(c => c.right);
-  api.setAnswer(root.querySelector(`.choice[data-k="${right}"]`));
+  api.setAnswer(root.querySelector(`.choice[data-k="${right}"]`), { teach: async () => { replay(root.querySelector('.target-shield'), 'blink-once'); await api.say(T.paare_tipp); } });
   choose(root, '.choice', c => Number(c.dataset.k) === right, api);
 }
 
@@ -349,9 +351,9 @@ function mountPasst(root, t, api) {
   root.innerHTML = `<div class="odd-wrap choices n${t.pics.length}">${t.pics.map((p, k) => `<button class="choice card pic-card" data-k="${k}">${picSvg(p.id)}</button>`).join('')}</div>`;
   fitThumbs(root);
   const right = t.pics.findIndex(p => p.id === t.odd);
-  api.setAnswer(root.querySelector(`.choice[data-k="${right}"]`));
-  // Fips sagt, warum: „Der Apfel! Er ist kein Tier."
-  choose(root, '.choice', c => t.pics[Number(c.dataset.k)].id === t.odd, api, { say: T.passt_not(t.odd, t.cat) });
+  api.setAnswer(root.querySelector(`.choice[data-k="${right}"]`), { teach: () => api.say(T.passt_tipp(t.cat)) });
+  // Fips sagt, warum – und das stimmt immer: „Der Apfel! Die anderen sind Tiere."
+  choose(root, '.choice', c => t.pics[Number(c.dataset.k)].id === t.odd, api, { say: T.passt_why(t.odd, t.cat) });
 }
 
 /* ---------- Fahnen-Muster ---------- */
@@ -385,7 +387,7 @@ function mountMuster(root, t, api) {
     slot.classList.add('pop');
     choice.classList.add('placed');
     sfx('place');
-    api.correct({ target: slot }).then(() => api.done());
+    api.correct({ target: slot, say: T.muster_done(t.answer), keep: true }).then(() => api.done());
     return true;
   };
   tapOrDrag(root, '.flag-choice:not(.placed)', '.flag-slot.empty', put);
@@ -442,13 +444,16 @@ function mountAblauf(root, t, api) {
 /* ---------- Auf, unter, neben ---------- */
 
 function mountRaum(root, t, api) {
-  const zone = z => `<button class="raum-zone z-${z}" data-z="${z}" aria-label="${WHERE[z]}"></button>`;
+  // „Neben" gilt auf beiden Seiten des Tisches; die Kiste steht deutlich davon weg.
+  const zone = z => (z === 'neben'
+    ? `<button class="raum-zone z-neben" data-z="neben" aria-label="${WHERE.neben}"></button><button class="raum-zone z-neben2" data-z="neben" aria-label="${WHERE.neben}"></button>`
+    : `<button class="raum-zone z-${z}" data-z="${z}" aria-label="${WHERE[z]}"></button>`);
   root.innerHTML = `<div class="raum-wrap">
     <div class="raum-scene">
       <svg class="raum-art" viewBox="0 0 600 340" aria-hidden="true"><g stroke="#3d2b4a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
         <path d="M10 330 H590" stroke-width="7"/>
-        <rect x="150" y="150" width="240" height="22" rx="6" fill="#c27a3e"/><path d="M172 172 V328 M368 172 V328" stroke-width="16"/><path d="M172 172 V328 M368 172 V328" stroke="#c27a3e" stroke-width="6"/>
-        ${t.places.includes('in') ? '<path d="M454 236 H574 L566 328 H462Z" fill="#a8683a"/><path d="M450 236 H578" stroke-width="10"/><path d="M462 270 H566" stroke="#8a5428" stroke-width="4"/>' : ''}
+        <rect x="110" y="150" width="220" height="22" rx="6" fill="#c27a3e"/><path d="M132 172 V328 M308 172 V328" stroke-width="16"/><path d="M132 172 V328 M308 172 V328" stroke="#c27a3e" stroke-width="6"/>
+        ${t.places.includes('in') ? '<path d="M474 236 H586 L578 328 H482Z" fill="#a8683a"/><path d="M470 236 H590" stroke-width="10"/><path d="M482 270 H578" stroke="#8a5428" stroke-width="4"/>' : ''}
       </g></svg>
       ${t.places.map(zone).join('')}
     </div>
@@ -460,7 +465,7 @@ function mountRaum(root, t, api) {
   if (t.start) scene.insertAdjacentHTML('beforeend', `<span class="raum-at z-${t.start}"><button class="raum-thing">${thingSvg(t.thing, '#4aa3ff')}</button></span>`);
   const thing = root.querySelector('.raum-thing');
   const right = scene.querySelector(`.raum-zone[data-z="${t.where}"]`);
-  api.setAnswer(right);
+  api.setAnswer(right, { teach: () => api.say(T.raum(t.thing, t.where)) });
   api.setDemo(() => [thing, right]);
   pickAndPlace(root, {
     items: '.raum-thing', targets: '.raum-zone',
@@ -471,7 +476,7 @@ function mountRaum(root, t, api) {
       (it.closest('.raum-at') || it).remove();
       z.insertAdjacentHTML('beforeend', `<span class="raum-in">${thingSvg(t.thing, '#4aa3ff')}</span>`);
       sfx('place');
-      api.correct({ target: z }).then(() => api.done());
+      api.correct({ target: z, say: T.raum_done(t.thing, t.where), keep: true }).then(() => api.done());
       return true;
     },
   });
@@ -505,15 +510,15 @@ const CHECK = {
     const bad = t.choices.filter(c => !c.right).find(c => keys.filter(k => c[k] !== t.target[k]).length !== 1);
     return bad ? 'ein falscher Schild unterscheidet sich in mehr als einer Sache' : null;
   },
-  // Die Karten liegen nie schon richtig – und auf Stufe 1 nicht das erste Bild ganz links.
-  ablauf: t => (t.shuffled.join() === t.frames.join() ? 'Bildfolge liegt schon richtig' : t.firstOnly && t.shuffled[0] === 0 ? 'das erste Bild liegt ganz links' : null),
+  // Die Karten liegen nie schon richtig (Stufe 1 fragt nur nach dem ersten Bild – das darf überall liegen).
+  ablauf: t => (!t.firstOnly && t.shuffled.join() === t.frames.join() ? 'Bildfolge liegt schon richtig' : null),
   // Mindestens zwei ganze Wiederholungen des Musters (Klein drei), und das Muster ist eindeutig
   muster: t => (t.seq.length < t.unitLen * (t.step === 0 ? 3 : 2) ? 'zu wenige Wiederholungen im Muster'
     : period([...t.seq, t.answer]) !== period(t.seq) ? 'Muster nicht eindeutig' : null),
   // Klare Gruppen: keine „Dinge", kein Pilz, kein Hufeisen; das falsche Bild gehört wirklich nicht dazu
-  passt: t => (t.pics.some(p => ['pilz', 'hufeisen'].includes(p.id)) ? 'Pilz oder Hufeisen in „Was gehört nicht dazu?"'
-    : WORDS[t.odd].cat === t.cat ? 'das falsche Bild gehört doch dazu'
-      : t.pics.filter(p => p.id !== t.odd).some(p => WORDS[p.id].cat !== t.cat) ? 'Gruppe gemischt' : null),
+  passt: t => (t.pics.some(p => ['pilz', 'hufeisen', 'fisch', 'huhn', 'ente', 'hase', 'ei'].includes(p.id)) ? 'mehrdeutiges Bild in „Was gehört nicht dazu?"'
+    : GROUPS[t.cat].includes(t.odd) ? 'das falsche Bild gehört doch dazu'
+      : t.pics.filter(p => p.id !== t.odd).some(p => !GROUPS[t.cat].includes(p.id)) ? 'Gruppe gemischt' : null),
   // Alle Bilder gibt es wirklich
   schatten: t => (t.ids.some(id => !hasPic(id)) ? 'Bild fehlt' : null),
   memory: t => (t.ids.some(id => !hasPic(id)) ? 'Bild fehlt' : null),
@@ -527,6 +532,7 @@ export const wald = {
   prompt,
   mount: (root, t, api) => MOUNT[t.kind](root, t, api),
   texts: t => [prompt(t), T.memory_look, ...Object.values(COLOR_WORDS).map(c => c[0]),
-    t.kind === 'ablauf' ? SEQ_TEXT[t.id] : '', t.kind === 'passt' ? T.passt_not(t.odd, t.cat) : '',
+    t.kind === 'ablauf' ? SEQ_TEXT[t.id] : '', t.kind === 'passt' ? [T.passt_why(t.odd, t.cat), T.passt_tipp(t.cat)] : '', t.kind === 'muster' ? T.muster_done(t.answer) : '',
+    t.kind === 'raum' ? T.raum_done(t.thing, t.where) : '', t.kind === 'paare' ? T.paare_tipp : '', t.kind === 'farben' && t.mode === 'zwei' ? T.farben2_a : '',
     ...(t.ids || []).map(nameIt)].filter(Boolean),
 };

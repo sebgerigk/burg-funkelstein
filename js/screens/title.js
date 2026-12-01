@@ -5,6 +5,7 @@ import { sky, hills, castle, flower, tuft } from '../art/world.js';
 import { fipsSvg } from '../art/fips.js';
 import { ICON } from '../art/icons.js';
 import { storageInfo, getState, settings, setSetting } from '../engine/storage.js';
+import { openGate } from './gate.js';
 
 const letters = word => [...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
 
@@ -31,8 +32,9 @@ register('title', el => {
   el.querySelector('.start').addEventListener('click', () => {
     unlockAudio();
     sfx('fanfare');
-    // Beim allerersten Start fragt eine Karte die Eltern nach dem Alter (bestimmt, wo jede Station beginnt).
-    if (settings().alter == null) return askAge();
+    // Beim allerersten Start fragt eine Karte die Eltern nach dem Alter (bestimmt, wo jede Station beginnt) –
+    // hinter der Eltern-Sperre, damit nicht das Kind „5 Jahre" antippt. Abbrechen: es geht wie für Dreijährige los.
+    if (settings().alter == null) return openGate(askAge, start);
     start();
   });
 
@@ -42,8 +44,9 @@ register('title', el => {
     card.innerHTML = `<div class="gate-card panel">
       <div class="gate-title">Für Eltern</div>
       <p class="gate-q">Wie alt ist Ihr Kind?</p>
-      <div class="age-pick">${[3, 4, 5].map(n => `<button class="btn gold" data-n="${n}">${n} Jahre</button>`).join('')}</div>
+      <div class="age-pick">${[3, 4, 5].map(n => `<button class="age-btn" data-n="${n}">${n} Jahre</button>`).join('')}</div>
       <p class="age-hint">Danach passt sich jede Station von selbst an. Ändern geht im Elternbereich (Zahnrad auf der Karte).</p>
+      <p class="age-hint"><b>Bitte den Ton einschalten</b> – Fips spricht jede Aufgabe.</p>
     </div>`;
     el.appendChild(card);
     card.addEventListener('click', e => {

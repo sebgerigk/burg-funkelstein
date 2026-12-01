@@ -8,7 +8,7 @@
 import { shuffle, INK, wait } from '../engine/util.js';
 import { sfx } from '../engine/audio.js';
 import { T, LETTER_WORDS, LETTER_LIST } from '../content/texts.js';
-import { SPUREN, WIDTH } from '../content/paths.js';
+import { SPUREN, WIDTH, NOT_FREE } from '../content/paths.js';
 import { LETTERS } from '../content/letters.js';
 import { NAME_LETTERS } from '../content/nameletters.js';
 import { thingG, GEM_COLORS } from '../art/things.js';
@@ -36,17 +36,35 @@ export const LETTER_STEPS = [
 /** Buchstaben eines Namens: É wird E (die Eltern sehen einen Hinweis), höchstens zwölf. */
 export function cleanName(raw) {
   const map = { 'É': 'E', 'È': 'E', 'Ê': 'E', 'À': 'A', 'Á': 'A', 'Â': 'A', 'Ç': 'C', 'Ñ': 'N', 'Ó': 'O', 'Ô': 'O', 'Í': 'I', 'Ú': 'U', 'é': 'e', 'è': 'e', 'ê': 'e', 'à': 'a', 'á': 'a', 'â': 'a', 'ç': 'c', 'ñ': 'n', 'ó': 'o', 'ô': 'o', 'í': 'i', 'ú': 'u' };
-  return [...String(raw || '')].map(c => map[c] || c).filter(c => /[A-Za-zÄÖÜäöüß]/.test(c)).slice(0, MAX_NAME);
+  // Buchstaben bleiben, ein Bindestrich zwischen zwei Namensteilen auch (Mia-Sophie); höchstens zwölf Buchstaben
+  const out = [];
+  for (const c0 of String(raw || '')) {
+    const c = map[c0] || c0;
+    if (/[A-Za-zÄÖÜäöüß]/.test(c)) { if (out.filter(x => x !== '-').length < MAX_NAME) out.push(c); }
+    else if (c === '-' && out.length && out[out.length - 1] !== '-') out.push('-');
+  }
+  while (out[out.length - 1] === '-') out.pop();
+  return out;
 }
 
 /** Der Name zum Schreiben: „Lena" (Schulschrift, Standard) oder „LENA" (wenn die Eltern das wählen). */
 export function nameLetters(name = settings().name, caps = settings().nameCaps) {
   const chars = cleanName(name);
-  return chars.map((c, i) => {
-    if (caps) { const C = c === 'ß' ? 'SS' : c.toUpperCase(); return { ch: C.length > 1 ? 'S' : C, strokes: LETTERS[C.length > 1 ? 'S' : C] }; }
-    const ch = i === 0 ? c.toUpperCase() : c.toLowerCase();
-    return { ch, strokes: NAME_LETTERS[ch] || NAME_LETTERS[ch.toLowerCase()] };
-  }).filter(l => l.strokes);
+  const out = [];
+  let sep = false;
+  chars.forEach((c, i) => {
+    if (c === '-') { sep = true; return; }
+    let l;
+    if (caps) { const C = c === 'ß' ? 'S' : c.toUpperCase(); l = { ch: C, strokes: LETTERS[C] }; }
+    else {
+      // Großer Anfangsbuchstabe – auch nach dem Bindestrich (Mia-Sophie)
+      const ch = i === 0 || sep ? c.toUpperCase() : c.toLowerCase();
+      l = { ch, strokes: NAME_LETTERS[ch] || NAME_LETTERS[ch.toLowerCase()] };
+    }
+    if (l.strokes) out.push({ ...l, sepBefore: sep });
+    sep = false;
+  });
+  return out;
 }
 
 function pickFrom(pool, keyOf) {
@@ -56,8 +74,9 @@ function pickFrom(pool, keyOf) {
 }
 
 /** Wie viel Hilfe beim Malen zu sehen ist (nach Art und Stufe). */
-function guideOf(kind, step) {
+function guideOf(kind, step, id) {
   if (step === 0) return 'road';
+  if (kind === 'formen' && step === 3 && NOT_FREE.includes(id)) return 'faint';
   if (kind === 'buchstaben') return step === 2 ? 'dotted' : 'faint';
   if (kind === 'name') return step <= 2 ? 'dotted' : 'faint';
   if (kind === 'formen') return ['road', 'dotted', 'faint', 'free'][step];
@@ -78,23 +97,26 @@ function makeTasks({ kind, name }, step) {
   if (kind === 'name') {
     const letters = nameLetters(name);
     if (!letters.length) return [];
-    // Klein: der erste Buchstabe und zwei weitere; Groß: bis zu sechs. Lange Namen in Stücken über mehrere Runden.
-    const per = step <= 1 ? 2 : 6;
-    const rest = letters.length - 1;
-    const chunks = step <= 1 ? Math.max(1, Math.ceil(rest / per)) : Math.ceil(letters.length / 6);
+    // Klein: drei Buchstaben je Runde, Groß: bis zu sechs – immer zusammenhängend, lange Namen Stück für Stück
+    // über mehrere Runden (Cha – rlo – tte). Die schon geschriebenen stehen in der Reihe darüber.
+    const per = step <= 1 ? 3 : 6;
+    const chunks = Math.ceil(letters.length / per);
     const round = seenCount('name:round') % chunks;
-    let idx;
-    if (step <= 1) idx = [0, ...Array.from({ length: Math.min(per, rest) }, (_, k) => 1 + ((round * per + k) % Math.max(1, rest)))];
-    else idx = letters.length <= 6 ? letters.map((_, i) => i) : Array.from({ length: Math.min(6, letters.length - round * 6) }, (_, k) => round * 6 + k);
-    idx = [...new Set(idx)].filter(i => i < letters.length);
-    const whole = idx.length === letters.length || idx[idx.length - 1] === letters.length - 1;
+    // gleich große Stücke (Ma-xi-mi-li-an in 4 Stücken: Max imi li an), nie ein einzelner Buchstabe allein
+    const from = Math.round(round * letters.length / chunks), to = Math.round((round + 1) * letters.length / chunks);
+    let idx = Array.from({ length: to - from }, (_, k) => from + k);
+    // Immer in der Reihenfolge des Namens (nie L, a, e)
+    idx = [...new Set(idx)].filter(i => i < letters.length).sort((a, b) => a - b);
+    // „Das ist dein Name!" nur, wenn in dieser Runde wirklich der ganze Name geschrieben wurde
+    const whole = idx.length === letters.length;
+    const end = whole ? T.name_done : idx[0] === 0 && idx.every((v, k) => v === k) ? T.name_start : T.name_more;
     return idx.map((li, i) => ({
       kind, step, guide: guideOf(kind, step), letter: letters[li].ch, strokes: letters[li].strokes, key: `n:${li}:${letters[li].ch}`,
-      index: li, first: i === 0, last: i === idx.length - 1, whole, word: letters.map(l => l.ch), ...extra(i),
+      index: li, first: i === 0, last: i === idx.length - 1, end, word: letters.map(l => l.ch), seps: letters.map(l => l.sepBefore), ...extra(i),
     }));
   }
   const pool = SPUREN[kind][step].map((p, i) => ({ ...p, key: `${kind}:${step}:${p.id || i}` }));
-  const tasks = pickFrom(pool, p => p.key).map((p, i) => ({ kind, step, guide: guideOf(kind, step), ...p, ...extra(i) }));
+  const tasks = pickFrom(pool, p => p.key).map((p, i) => ({ kind, step, guide: guideOf(kind, step, p.id), ...p, ...extra(i) }));
   // Stufe 1: die letzte Aufgabe ist eine Probe der nächsten Stufe (malen mit Punktlinie).
   if (step === 0) {
     const pool1 = SPUREN[kind][1].map((p, i) => ({ ...p, key: `${kind}:1:${p.id || i}` }));
@@ -114,7 +136,7 @@ function prompt(t) {
 function doneText(t) {
   if (t.kind === 'formen') return T.formen_done[t.shape];
   if (t.kind === 'buchstaben') return T.buchstabe_done(t.letter);
-  if (t.kind === 'name' && t.last) return t.whole ? T.name_done : T.name_start;
+  if (t.kind === 'name' && t.last) return t.end;
   return undefined;
 }
 
@@ -138,7 +160,7 @@ function inkColorOf(t) {
   if (t.kind === 'formen') return firstFill && !light(firstFill) ? firstFill : '#9067e0';
   return isLetterKind(t) ? '#2f7fd6' : '#9067e0';
 }
-const nameRow = t => (t.kind === 'name' ? `<div class="name-row">${t.word.map((L, i) => `<span class="${i < t.index ? 'done' : i === t.index ? 'now' : ''}">${L}</span>`).join('')}</div>` : '');
+const nameRow = t => (t.kind === 'name' ? `<div class="name-row">${t.word.map((L, i) => `${t.seps && t.seps[i] ? '<i class="name-sep">-</i>' : ''}<span class="${i < t.index ? 'done' : i === t.index ? 'now' : ''}">${L}</span>`).join('')}</div>` : '');
 const letterPic = t => {
   const word = t.kind === 'buchstaben' && LETTER_WORDS[t.letter];
   return word ? `<div class="letter-pic card">${picSvg(word[1])}<b>${t.letter}</b></div>` : '';
@@ -377,7 +399,7 @@ function mountDraw(root, t, api) {
   api.setDemo(() => screenPoints(svg, strokes[0], 10));
 
   const user = [];       // gemalte Striche (Punktlisten in Einheiten der Zeichenfläche)
-  let cur = null, curPath = null, finished = false, fails = 0, judgeTimer = 0, toldStart = false;
+  let cur = null, curPath = null, finished = false, fails = 0, judgeTimer = 0, toldStart = false, toldMore = false;
 
   function toSvg(e) {
     const pt = svg.createSVGPoint();
@@ -413,8 +435,9 @@ function mountDraw(root, t, api) {
   }
 
   /** Welche Vorlage-Linie trifft ein Strich am besten – und wurde sie andersherum gemalt? */
+  const area = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p.x * q.y - q.x * p.y; } return a / 2; };
   function reversed(stroke) {
-    if (free || t.step > 2 || stroke.length < 6) return false;
+    if (free || stroke.length < 6) return false;
     let best = -1, bestCov = 0;
     templ.forEach((part, i) => {
       const cov = part.filter(p => stroke.some(q => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= rule.tol * rule.tol)).length / part.length;
@@ -423,7 +446,8 @@ function mountDraw(root, t, api) {
     if (best < 0 || bestCov < 0.6) return false;
     const part = templ[best];
     const s = part[0], e = part[part.length - 1];
-    if (Math.hypot(s.x - e.x, s.y - e.y) < 60) return false;   // geschlossene Formen: Richtung egal
+    // Geschlossene Form (O, Kreis): andersherum gemalt, wenn der Umlaufsinn nicht stimmt
+    if (Math.hypot(s.x - e.x, s.y - e.y) < 60) return bestCov > 0.75 && Math.sign(area(stroke)) !== Math.sign(area(part)) && Math.abs(area(stroke)) > 400;
     const a = stroke[0], b = stroke[stroke.length - 1];
     const d = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
     return d(a, e) < d(a, s) && d(b, s) < d(b, e);
@@ -441,7 +465,8 @@ function mountDraw(root, t, api) {
       if (dot) { dot.classList.remove('pulse'); void dot.getBBox(); dot.classList.add('pulse'); }
       api.say(T.start_punkt);
     }
-    if (passes(scoreDrawing(strokes, user, rule), rule)) return success();
+    const enoughStrokes = t.kind !== 'buchstaben' || user.length >= strokes.length;
+    if (enoughStrokes && passes(scoreDrawing(strokes, user, rule), rule)) return success();
     api.progress();
     clearTimeout(judgeTimer);
     judgeTimer = setTimeout(judge, 1600);
@@ -452,13 +477,24 @@ function mountDraw(root, t, api) {
     if (finished || cur || !api.alive()) return;
     const far = user.map((u, k) => ({ k, p: scoreDrawing(strokes, [u], rule).precision, n: u.length })).filter(x => !free && x.n > 6 && x.p < 0.55);
     if (far.length) { far.reverse().forEach(x => removeStroke(x.k)); return miss(); }
-    if (user.length >= strokes.length + 3) {
+    if (!free && user.length >= strokes.length + 3) {
       let worst = 0, worstP = 2;
       user.forEach((u, k) => { const p = scoreDrawing(strokes, [u], rule).precision; if (p < worstP) { worstP = p; worst = k; } });
       removeStroke(worst);
       return miss();
     }
-    // Sonst ist es nur noch nicht fertig – die Hilfe nach einer Weile (Fips wiederholt, Punkt leuchtet) genügt.
+    // Sonst ist es nur noch nicht fertig: Ein Punkt pulsiert dort, wo es weitergeht, und Fips sagt einmal „Und jetzt hier weiter!".
+    if (!free && !toldMore) {
+      const sc = scoreDrawing(strokes, user, rule);
+      if (sc.coverage > 0.2) {
+        const uncovered = templ.flat().find(p => !user.flat().some(q => (p.x - q.x) ** 2 + (p.y - q.y) ** 2 <= rule.tol * rule.tol));
+        if (uncovered) {
+          toldMore = true;
+          demo.innerHTML = `<circle class="more-dot" cx="${uncovered.x}" cy="${uncovered.y}" r="11"/>`;
+          api.say(T.weiter);
+        }
+      }
+    }
   }
 
   function miss(say) {
@@ -558,5 +594,5 @@ export const spuren = {
   choices: () => null,
   prompt,
   mount,
-  texts: t => [prompt(t), T.weiter, T.weg_start, T.start_punkt, T.zusammen, doneText(t), T.name_done, T.name_start].flat().filter(Boolean),
+  texts: t => [prompt(t), T.weiter, T.weg_start, T.start_punkt, T.zusammen, doneText(t), T.name_done, T.name_start, T.name_more].flat().filter(Boolean),
 };

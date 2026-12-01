@@ -30,7 +30,7 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   ok(true, 'nach der Ansage ist die Aufgabe frei');
 
   // 2. Hilfe nach Wartezeit: 10 s Wiederholung, 20 s Leuchten mit Hand
-  await sleep(21500);
+  await sleep(25000);   // 10 s, Wiederholung (gesperrt, solange Fips spricht), 10 s
   const glow = await S(() => !!document.querySelector('.glow'));
   const hand = await S(() => { const h = document.querySelector('.hand'); return h && !h.hidden && h.classList.contains('tapping'); });
   ok(glow && hand, 'nach 20 s ohne Tippen leuchtet die Antwort und die Hand zeigt hin');
@@ -66,7 +66,7 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   // 5. Stufen: zweimal „leicht" -> höher; abgebrochen mit Fehlern -> „schwer"
   const lv = await S(async () => {
     const L = await import('./js/engine/level.js'); const s = await import('./js/engine/storage.js');
-    const st = s.getState(); st.step['zahl-blick'] = 0; st.recent['zahl-blick'] = [];
+    const st = s.getState(); st.step['zahl-blick'] = 0; st.recent['zahl-blick'] = []; st.played['zahl-blick'] = 5;
     const a = L.adapt('zahl-blick', 'e'), b2 = L.adapt('zahl-blick', 'e');
     st.recent['zahl-blick'] = []; const c = L.adapt('zahl-blick', 'h'), d = L.adapt('zahl-blick', 'h');
     s.setSetting('stufe', 'klein'); st.step['zahl-ziffer'] = undefined;
@@ -77,6 +77,12 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   ok(lv[0] === 0 && lv[1] === 1, 'zwei leichte Runden: eine Stufe höher');
   ok(lv[2] === 0 && lv[3] === -1, 'zwei schwere Runden: eine Stufe leichter');
   ok(lv[4] === false && lv[5] >= 2, '„Zahlen kennen" bei Klein versteckt, sonst ab Stufe 3');
+  // Erste Runde an einer Station und gleich schwer: sofort eine Stufe leichter
+  const fresh = await S(async () => { const L = await import('./js/engine/level.js'); const s = await import('./js/engine/storage.js'); const st = s.getState(); st.step['wald-memory'] = 2; st.recent['wald-memory'] = []; st.played['wald-memory'] = 0; return L.adapt('wald-memory', 'h'); });
+  ok(fresh === -1, 'erste Runde schwer: gleich eine Stufe leichter');
+  // Dreijährige bekommen keine Buchstaben, auch wenn eine Station schon Stufe 3 erreicht hat
+  const lock = await S(async () => { const L = await import('./js/engine/level.js'); const s = await import('./js/engine/storage.js'); s.setSetting('alter', 3); s.getState().step['wald-farben'] = 3; const v = L.stationVisible({ id: 'schreib-buchstaben', minStep: 2 }); s.setSetting('alter', 4); return v; });
+  ok(lock === false, 'Alter 3: Buchstaben bleiben versteckt, auch wenn eine Station Stufe 3 hat');
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'alle Prüfungen bestanden');
   await b.close();

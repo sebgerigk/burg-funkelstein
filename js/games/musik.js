@@ -1,10 +1,10 @@
 // Musikgarten: Hören vor dem Lesen. Silben trommeln, Reime, Anfangslaute, Glocken-Echo.
 // Keine Buchstaben: Alles läuft über Bilder und das, was Fips sagt.
-// Stufen 0, 1 = Klein (etwa 3 Jahre), 2, 3 = Groß (etwa 4–5 Jahre).
+// Stufen 0, 1 = Klein (etwa 3 Jahre), 2, 3 = Groß (etwa 4–5 Jahre). Reime und Anfangslaute gibt es erst ab „Groß".
 import { pick, shuffle, wait } from '../engine/util.js';
 import { sfx } from '../engine/audio.js';
 import { T } from '../content/texts.js';
-import { WORDS, RHYMES, SOUNDS, soundOf } from '../content/words.js';
+import { WORDS, RHYMES, NEAR, SOUNDS, SOUND_CONFUSE, SYL_WORDS, soundOf } from '../content/words.js';
 import { leastSeenFirst, markSeen } from '../engine/storage.js';
 import { picSvg } from '../art/wald.js';
 import { fitThumbs } from '../screens/castle.js';
@@ -12,6 +12,7 @@ import { fitThumbs } from '../screens/castle.js';
 const TASKS = 5;
 const PICTURED = Object.keys(WORDS);
 const rhymesWith = id => (RHYMES.find(p => p.includes(id)) || []).find(x => x !== id);
+const confusable = (a, b) => SOUND_CONFUSE.some(([x, y]) => (a === x && b === y) || (a === y && b === x));
 
 /* ---------- Aufgaben ---------- */
 
@@ -19,38 +20,57 @@ function makeTasks({ kind }, step) {
   return MAKE[kind](step);
 }
 
+// Silben je Runde: gemischt, damit „immer zweimal trommeln" nicht klappt
+const SYL_MIX = [[1, 1, 2, 2, 2], [1, 2, 2, 3, 1], [1, 2, 3, 3, 2], [1, 2, 3, 4, 3]];
+
 const MAKE = {
-  // Silben: Klein ein- und zweisilbige Wörter, Fips trommelt auf Stufe 1 vor; Groß auch drei und vier Silben.
+  // Silben: Jede Runde beginnt damit, dass Fips ein Wort vortrommelt und dabei die Silben spricht.
   silben(step) {
-    const maxSyl = [2, 2, 3, 4][step];
-    const minSyl = step >= 2 ? 2 : 1;
-    const pool = PICTURED.filter(id => WORDS[id].syl.length <= maxSyl && WORDS[id].syl.length >= minSyl);
-    const list = leastSeenFirst(pool, id => 'silben:' + id).slice(0, TASKS);
-    return shuffle(list).map(id => ({ kind: 'silben', step, id, n: WORDS[id].syl.length, demo: step === 0 }));
+    const bySyl = n => leastSeenFirst(SYL_WORDS.filter(id => WORDS[id].syl.length === n), id => 'silben:' + id);
+    const used = new Set();
+    const list = SYL_MIX[step].map(n => {
+      const id = bySyl(n).find(x => !used.has(x)) || bySyl(2).find(x => !used.has(x));
+      used.add(id);
+      return id;
+    });
+    // Erst ein zweisilbiges Wort zum Vormachen, dann gemischt
+    const first = list.findIndex(id => WORDS[id].syl.length === 2);
+    const ordered = [list[first], ...shuffle(list.filter((_, k) => k !== first))];
+    return ordered.map((id, i) => ({ kind: 'silben', step, id, n: WORDS[id].syl.length, demo: i === 0 }));
   },
-  // Reime: ein Bild oben, darunter 2 (Klein) bis 4 (Groß) Bilder; eins reimt sich. Fips nennt alle Bilder.
+  // Reime (ab Groß): ein Bild oben, darunter 3–4 Bilder; eins reimt sich. Fips nennt alle Bilder.
+  // Keine Fast-Reime als falsche Antwort (Kanne – Fahne, Mund – Mond).
   reime(step) {
     const targets = leastSeenFirst(RHYMES.flat(), id => 'reim:' + id).slice(0, TASKS);
-    const n = [2, 3, 3, 4][step];
+    const n = step >= 3 ? 4 : 3;
     return targets.map(id => {
       const right = rhymesWith(id);
-      // Groß: Ablenker, die gleich ANFANGEN (Haus – Hund), damit man auf das Ende hört.
-      let others = PICTURED.filter(x => x !== id && x !== right && !RHYMES.some(p => p.includes(x) && p.includes(id)));
-      if (step >= 2) { const same = others.filter(x => soundOf(x) && soundOf(x) === soundOf(id)); others = [...shuffle(same), ...shuffle(others.filter(x => !same.includes(x)))]; }
+      const near = new Set([...(NEAR[id] || []), ...(NEAR[right] || [])]);
+      let others = PICTURED.filter(x => x !== id && x !== right && !near.has(x) && !RHYMES.some(p => p.includes(x) && p.includes(id)));
+      // Stufe 4: Ablenker, die gleich ANFANGEN (Haus – Hund), damit man auf das Ende hört.
+      if (step >= 3) { const same = others.filter(x => soundOf(x) && soundOf(x) === soundOf(id)); others = [...shuffle(same), ...shuffle(others.filter(x => !same.includes(x)))]; }
       else others = shuffle(others);
       return { kind: 'reime', step, id, right, options: shuffle([right, ...others.slice(0, n - 1)]) };
     });
   },
-  // Anfangslaut: „Was fängt so an wie Mond?" Klein zwei Bilder mit ganz verschiedenen Lauten, Groß mehr und ähnlichere.
+  // Anfangslaut (ab Groß): „Was fängt so an wie Mond?" Nie Laute, die man leicht verwechselt, in einer Aufgabe (F/W, M/N, T/D …).
   anlaut(step) {
     const groups = Object.entries(SOUNDS).filter(([, ids]) => ids.length > 1);
     const targets = leastSeenFirst(groups.flatMap(([, ids]) => ids), id => 'anlaut:' + id).slice(0, TASKS);
-    const n = [2, 3, 3, 4][step];
+    const n = step >= 3 ? 4 : 3;
     return targets.map(id => {
       const s = soundOf(id);
       const right = pick(SOUNDS[s].filter(x => x !== id));
-      const others = shuffle(PICTURED.filter(x => soundOf(x) && soundOf(x) !== s));
-      return { kind: 'anlaut', step, id, right, options: shuffle([right, ...others.slice(0, n - 1)]) };
+      // Der Wal sieht aus wie ein Fisch: nie zusammen mit F-Wörtern
+      const others = shuffle(PICTURED.filter(x => {
+        const sx = soundOf(x);
+        if (!sx || sx === s || confusable(sx, s)) return false;
+        if ((id === 'wal' || right === 'wal') && sx === 'f') return false;
+        return true;
+      }));
+      const picked = [];
+      for (const x of others) if (picked.length < n - 1 && !picked.some(p => soundOf(p) === soundOf(x) || confusable(soundOf(p), soundOf(x)))) picked.push(x);
+      return { kind: 'anlaut', step, id, right, options: shuffle([right, ...picked]) };
     });
   },
   // Glocken-Echo: Fips spielt vor, das Kind spielt nach. Klein drei Glocken, zwei bis drei Töne; Groß vier Glocken, bis zu fünf.
@@ -93,38 +113,40 @@ function mountSilben(root, t, api) {
   fitThumbs(root);
   const drum = root.querySelector('.drum');
   const arcs = root.querySelector('.syl-arcs');
+  const syl = WORDS[t.id].syl;
   let taps = 0, timer = 0, busy = true, solved = false;
+  const hit = () => { sfx('drum'); drum.classList.remove('hit'); void drum.offsetWidth; drum.classList.add('hit'); };
   const arc = () => arcs.insertAdjacentHTML('beforeend', '<i class="arc"></i>');
-  // Fips trommelt das Wort vor: erst das Wort, dann für jede Silbe ein Schlag mit einem Bogen.
-  const demo = async () => {
-    arcs.innerHTML = '';
-    await api.say(T.wort(t.id));
-    for (let k = 0; k < t.n; k++) {
+  // Fips spricht Silbe für Silbe und trommelt bei jeder – ein Bogen erscheint.
+  const speakSyllables = async (keep = false) => {
+    if (!keep) arcs.innerHTML = '';
+    for (let k = 0; k < syl.length; k++) {
       if (!api.alive()) return;
-      sfx('drum');
-      drum.classList.remove('hit'); void drum.offsetWidth; drum.classList.add('hit');
-      arc();
-      await wait(480);
+      hit();
+      if (!keep) arc(); else arcs.children[k] && arcs.children[k].classList.add('lit');
+      await Promise.race([api.talk(syl[k]), wait(900)]);
+      await wait(150);
     }
-    await wait(400);
-    arcs.innerHTML = '';
   };
+  const demo = async () => { await api.say(T.silben_vor); await speakSyllables(); await wait(400); arcs.innerHTML = ''; };
   api.setAnswer(drum, { teach: demo });
-  api.setDemo([drum]);
+  api.setDemo([]);   // keine Zeige-Hand: Fips macht es selbst vor
   api.ready.then(async () => {
     if (!api.alive()) return;
-    // Stufe 1: Fips macht es vor, dann „Jetzt du!". Sonst sagt er nur das Wort.
+    // Die erste Aufgabe jeder Runde macht Fips vor, dann „Jetzt du!". Sonst sagt er nur das Wort.
     if (t.demo) { await api.listen(demo()); await api.prompt(T.echo_du); }
     else await api.listen(api.say(T.wort(t.id)));
     busy = false;
   });
-  const check = () => {
+  const check = async () => {
     if (solved || !api.alive()) return;
     if (taps === t.n) {
       solved = true;
+      busy = true;
       markSeen('silben:' + t.id);
       arcs.classList.add('done');
-      api.correct({ target: arcs, say: T.wort(t.id), keep: true }).then(() => api.done());
+      await speakSyllables(true);
+      api.correct({ target: arcs, say: T.getrommelt(t.n), keep: true }).then(() => api.done());
     } else {
       taps = 0;
       setTimeout(() => { arcs.innerHTML = ''; }, 500);
@@ -134,13 +156,12 @@ function mountSilben(root, t, api) {
   drum.addEventListener('click', () => {
     if (busy || solved) return;
     taps++;
-    sfx('drum');
-    drum.classList.remove('hit'); void drum.offsetWidth; drum.classList.add('hit');
+    hit();
     arc();
     api.progress();
     clearTimeout(timer);
-    // Hört das Kind auf zu trommeln, wird nachgezählt.
-    timer = setTimeout(check, 1500);
+    // Hört das Kind eine Weile auf zu trommeln, wird nachgezählt.
+    timer = setTimeout(check, 2400);
   });
 }
 
@@ -165,6 +186,7 @@ function mountPick(root, t, api) {
   };
   api.ready.then(() => api.listen(nameAll()));
   api.setAnswer(right, { teach: async () => { await api.say(T.wort(t.id)); await nameAll(); } });
+  api.setDemo(() => cards);
   root.querySelector('.choices').addEventListener('click', e => {
     const c = e.target.closest('.choice');
     if (!c || root.classList.contains('solved')) return;
@@ -188,22 +210,25 @@ function mountEcho(root, t, api) {
     <div class="echo-dots">${t.seq.map(() => '<i></i>').join('')}</div></div>`;
   const bells = [...root.querySelectorAll('.bell')];
   const dots = [...root.querySelectorAll('.echo-dots i')];
-  let pos = 0, busy = true, solved = false;
+  let pos = 0, busy = true, solved = false, misses = 0, together = false, playId = 0;
   const ring = k => { sfx('bell' + k); const b = bells[k]; b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); };
+  // Spielt die Folge vor. Ein neues Vorspielen bricht ein laufendes ab (nie zwei Melodien übereinander).
   const play = async () => {
+    const id = ++playId;
     busy = true;
     pos = 0;
     dots.forEach(d => d.classList.remove('on'));
     await wait(300);
     for (const k of t.seq) {
-      if (!api.alive()) return;
+      if (!api.alive() || id !== playId) return;
       ring(k);
       await wait(700);
     }
-    busy = false;
+    if (id === playId) busy = false;
   };
+  const guide = () => { bells.forEach(b => b.classList.remove('glow')); if (together && pos < t.seq.length) bells[t.seq[pos]].classList.add('glow'); };
   api.setAnswer(bells[t.seq[0]], { teach: async () => { await api.say(T.echo_nochmal); await play(); } });
-  api.setDemo([bells[t.seq[0]]]);
+  api.setDemo([]);   // keine Zeige-Hand: Fips spielt selbst vor
   api.ready.then(async () => {
     if (!api.alive()) return;
     await api.listen(play());
@@ -220,19 +245,33 @@ function mountEcho(root, t, api) {
       pos++;
       api.progress();
       if (pos < t.seq.length) api.setAnswer(bells[t.seq[pos]]);
+      guide();
       if (pos === t.seq.length) {
         solved = true;
         api.correct({ target: root.querySelector('.bells') }).then(() => api.done());
       }
-    } else {
-      // Daneben: Fips spielt die Folge noch einmal vor, dann noch mal von vorn.
-      busy = true;
-      api.wrong({ target: b, say: T.echo_nochmal });
-      await wait(1400);
+      return;
+    }
+    // Daneben: Fips spielt noch einmal vor. Nach drei Fehlversuchen spielen beide zusammen:
+    // Die nächste Glocke leuchtet jeweils, das Kind tippt sie an (zählt als Hilfe).
+    misses++;
+    busy = true;
+    if (misses >= 3 && !together) {
+      together = true;
+      api.help();
+      await api.say(T.echo_zusammen);
       if (!api.alive()) return;
       await api.listen(play());
-      api.setAnswer(bells[t.seq[0]]);
+      guide();
+      return;
     }
+    api.wrong({ target: b, say: T.echo_nochmal });
+    // Beim zweiten Fehler spielt die Hilfe (teach) vor – dann hier nicht noch einmal.
+    if (misses >= 2) return;
+    await wait(1400);
+    if (!api.alive()) return;
+    await api.listen(play());
+    api.setAnswer(bells[t.seq[0]]);
   });
 }
 
@@ -243,12 +282,20 @@ export const musik = {
   sig: t => (t.kind === 'echo' ? t.seq.join('') : `${t.id}|${(t.options || []).slice().sort().join()}`),
   choices: t => (t.options ? t.options.length : t.kind === 'echo' ? t.bells : t.kind === 'silben' ? 4 : null),
   check: t => {
-    if (t.kind === 'reime' && t.options.filter(id => RHYMES.some(p => p.includes(id) && p.includes(t.id))).length !== 1) return 'nicht genau ein Reim';
-    if (t.kind === 'anlaut' && t.options.filter(id => soundOf(id) === soundOf(t.id)).length !== 1) return 'nicht genau ein gleicher Anfang';
+    if (t.kind === 'reime') {
+      if (t.options.filter(id => RHYMES.some(p => p.includes(id) && p.includes(t.id))).length !== 1) return 'nicht genau ein Reim';
+      const near = [...(NEAR[t.id] || []), ...(NEAR[t.right] || [])];
+      if (t.options.some(id => near.includes(id))) return 'Fast-Reim als falsche Antwort';
+    }
+    if (t.kind === 'anlaut') {
+      if (t.options.filter(id => soundOf(id) === soundOf(t.id)).length !== 1) return 'nicht genau ein gleicher Anfang';
+      if (t.options.some(a => t.options.some(b => a !== b && confusable(soundOf(a), soundOf(b)))) || t.options.some(a => confusable(soundOf(a), soundOf(t.id)))) return 'verwechselbare Laute in einer Aufgabe';
+    }
     return null;
   },
   prompt,
   mount: (root, t, api) => MOUNT[t.kind](root, t, api),
-  texts: t => [prompt(t), T.echo_du, T.echo_nochmal, T.silben_nochmal, t.id ? T.wort(t.id) : '', ...(t.options || []).map(T.wort),
-    t.kind === 'reime' ? T.reim_done(t.id, t.right) : '', t.kind === 'anlaut' ? T.anlaut_done(t.id, t.right) : ''].filter(Boolean),
+  texts: t => [prompt(t), T.echo_du, T.echo_nochmal, T.echo_zusammen, T.silben_nochmal, T.silben_vor, t.id ? T.wort(t.id) : '', ...(t.options || []).map(T.wort),
+    t.kind === 'silben' ? [...WORDS[t.id].syl, T.getrommelt(t.n)] : '',
+    t.kind === 'reime' ? T.reim_done(t.id, t.right) : '', t.kind === 'anlaut' ? T.anlaut_done(t.id, t.right) : ''].flat().filter(Boolean),
 };

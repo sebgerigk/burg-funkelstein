@@ -89,7 +89,7 @@ async function solve(page) {
     case 'muster': await idle(page, 20000); await tap(page, `.flag-choice[data-c="${t.answer}"]`); break;
     case 'ablauf': if (t.firstOnly) await tap(page, '.seq-card[data-f="0"]'); else for (const f of [0, 1, 2]) { await tap(page, `.seq-card[data-f="${f}"]`); await sleep(200); } break;
     case 'raum': await tap(page, '.raum-thing'); await tap(page, `.raum-zone[data-z="${t.where}"]`); break;
-    case 'silben': await idle(page, 20000); await sleep(300); for (let k = 0; k < t.n; k++) { await tap(page, '.drum'); await sleep(250); } await sleep(1800); break;
+    case 'silben': await idle(page, 25000); await sleep(300); for (let k = 0; k < t.n; k++) { await tap(page, '.drum'); await sleep(250); } await sleep(3200); break;
     case 'reime': case 'anlaut': await idle(page, 20000); await tap(page, `.choice[data-id="${t.right}"]`); break;
     case 'echo': await idle(page, 20000); for (const k of t.seq) { await tap(page, `.bell[data-k="${k}"]`); await sleep(200); } break;
     default: throw new Error('unbekannte Art ' + t.kind);

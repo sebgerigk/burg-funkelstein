@@ -4,7 +4,7 @@
 // wie es geht (Mitzählen, Vormachen), dann leuchtet die Antwort und die Hand zeigt hin.
 // Passiert eine Weile nichts, hilft Fips von selbst – das zählt aber nicht als „schwer".
 import { register, go } from '../engine/router.js';
-import { getState, recordRound, roundsToday, ownGift, addGem, setPractice, addDrawing } from '../engine/storage.js';
+import { getState, recordRound, roundsToday, ownGift, addGem, setPractice, addDrawing, save } from '../engine/storage.js';
 import { stepOf, adapt } from '../engine/level.js';
 import { sfx, preload } from '../engine/audio.js';
 import { h, pick, wait, withTimeout, shake, burst, confetti, replay } from '../engine/util.js';
@@ -35,7 +35,7 @@ register('round', (el, { place, idx }) => {
   const step = stepOf(station.id);
   const tasks = game.makeTasks(station.opts, step);
   const firstVisit = !((getState().played[station.id] || 0) > 0);
-  preload(tasks.flatMap(t => game.texts(t)).concat(T.praise, T.retry, T.hint, T.ack));
+  preload(tasks.flatMap(t => game.texts(t)).concat(T.praise, T.retry, T.hint, T.ack, T.round_done, T.chest_pick));
 
   let i = 0;
   let alive = true;
@@ -69,8 +69,9 @@ register('round', (el, { place, idx }) => {
   const fips = createFips();
   el.appendChild(fips.el);
   fips.onTap(() => {
+    if (area.classList.contains('listening')) return;
     if (task && !task.over) { listen(fips.say(task.prompt)); }
-    else if (!task) fips.say(T.chest);
+    else if (!task) fips.say(T.chest_pick);
   });
 
   // Das Pony freut sich, wenn man es antippt – Kinder tippen Tiere an.
@@ -133,7 +134,7 @@ register('round', (el, { place, idx }) => {
   function onIdle() {
     if (!alive || !task || task.over) return;
     idleStage++;
-    if (idleStage === 1) fips.say(task.prompt);
+    if (idleStage === 1) listen(fips.say(task.prompt));
     else if (task.answer) showAnswer('idle');
     else if (task.demo) runDemo(task.demo);
     resetIdle();
@@ -152,9 +153,8 @@ register('round', (el, { place, idx }) => {
     }
     t.answer.classList.add('glow');
     // Bei Zieh-Aufgaben zeigt die Hand die ganze Bewegung noch einmal (z. B. Fips über den Weg ziehen).
-    let pts = null;
-    try { pts = t.demo && (typeof t.demo === 'function' ? t.demo() : t.demo); } catch { pts = null; }
-    if (pts && pts.length > 1) runDemo(pts); else pointAt(t.answer);
+    const pts = t.demo ? pointsOf(t.demo) : [];
+    if (pts.length > 1 && !t.demoHover) runDemo(pts); else pointAt(t.answer);
     fips.say(T.hint);
   }
 
@@ -170,7 +170,7 @@ register('round', (el, { place, idx }) => {
     return { x: b.left + b.width / 2, y: b.top + b.height * 0.55 };
   };
   function pointAt(node) {
-    if (!node || !node.isConnected) return;
+    if (!visible(node)) return;
     handRun++;
     hand.style.transition = 'none';
     const c = centre(node);
@@ -183,10 +183,19 @@ register('round', (el, { place, idx }) => {
     hand.hidden = true;
     hand.className = 'hand';
   }
-  /** Macht die Geste einmal vor: antippen (ein Punkt) oder ziehen (mehrere Punkte). Zweimal. */
-  async function runDemo(points) {
-    const pts = (typeof points === 'function' ? points() : points)
-      .map(p => (p instanceof Element ? centre(p) : p)).filter(Boolean);
+  /** Ist ein Ziel wirklich zu sehen (nicht versteckt, nicht oben in der Kopfleiste)? */
+  const topLimit = () => el.querySelector('.round-top').getBoundingClientRect().bottom;
+  const visible = n => n && n.isConnected && n.getClientRects().length > 0 && !n.closest('[hidden]') && centre(n).y > topLimit();
+  const pointsOf = points => {
+    let list;
+    try { list = typeof points === 'function' ? points() : points; } catch { list = null; }
+    if (!list || !list.length) return [];
+    if (list.some(p => p instanceof Element && !visible(p))) return [];
+    return list.map(p => (p instanceof Element ? centre(p) : p)).filter(p => p && p.y > topLimit());
+  };
+  /** Macht die Geste vor: antippen (ein Punkt), ziehen (mehrere Punkte) – zweimal. hover: nur zeigen, wo man tippt, ohne zu drücken. */
+  async function runDemo(points, { hover = false } = {}) {
+    const pts = pointsOf(points);
     if (!pts.length) return;
     const run = ++handRun;
     const ok = () => run === handRun && alive;
@@ -198,7 +207,7 @@ register('round', (el, { place, idx }) => {
       hand.classList.add('show');
       await wait(400);
       if (!ok()) return;
-      hand.classList.add('press');
+      if (!hover) hand.classList.add('press');
       await wait(300);
       for (let k = 1; k < pts.length && ok(); k++) {
         const d = Math.hypot(pts[k].x - pts[k - 1].x, pts[k].y - pts[k - 1].y);
@@ -208,7 +217,7 @@ register('round', (el, { place, idx }) => {
         await wait(ms);
       }
       if (!ok()) return;
-      if (pts.length === 1) { await wait(250); hand.classList.remove('press'); await wait(250); hand.classList.add('press'); await wait(250); }
+      if (pts.length === 1 && !hover) { await wait(250); hand.classList.remove('press'); await wait(250); hand.classList.add('press'); await wait(250); }
       hand.classList.remove('press');
       await wait(500);
     }
@@ -238,7 +247,7 @@ register('round', (el, { place, idx }) => {
       /** Die richtige Antwort; teach: was Fips vorher zeigt, damit die Hilfe etwas beibringt. */
       setAnswer(node, { teach } = {}) { if (task) { task.answer = node; if (teach) task.teach = teach; } },
       /** Was die Hand beim ersten Besuch vormacht: Elemente oder Punkte (oder eine Funktion dafür). */
-      setDemo(points) { if (task) task.demo = points; },
+      setDemo(points, { hover = false } = {}) { if (task) { task.demo = points; task.demoHover = hover; } },
       async correct({ target, say, keep } = {}) {
         const t = task;
         if (t) t.over = true;
@@ -307,12 +316,21 @@ register('round', (el, { place, idx }) => {
     // Beim ersten Besuch macht die Hand einmal vor, wie es geht.
     if (firstVisit && i === 0) {
       const mine = task;
-      ready.then(() => wait(300)).then(() => {
+      ready.then(async () => {
+        // Warten, bis das Ziel zu sehen ist (bei „Einer kommt dazu" erscheinen die Karten erst später)
+        for (let k = 0; k < 60; k++) {
+          if (mine !== task || mine.over || !alive) return;
+          if (!area.classList.contains('listening') && (mine.demo ? pointsOf(mine.demo).length : visible(mine.answer))) break;
+          await wait(300);
+        }
+        await wait(300);
         if (mine !== task || mine.over || !alive) return;
-        const pts = mine.demo || (mine.answer ? [mine.answer] : null);
-        if (!pts) return;
-        mine.demoed = true;
-        runDemo(pts);
+        if (mine.demo && Array.isArray(mine.demo) && !mine.demo.length) return;   // Station macht selbst vor (Silben, Echo)
+        if (mine.demo && pointsOf(mine.demo).length > 1 && !mine.demoHover) { mine.demoed = true; runDemo(mine.demo); return; }
+        // Antippen: Die Hand fährt über alle Antworten, ohne eine zu verraten
+        const options = [...area.querySelectorAll('.choice, .gem.choice, .seq-card, .size-item, .side, .flag-choice')].filter(visible);
+        if (options.length > 1) runDemo(options, { hover: true });
+        else if (mine.answer) { mine.demoed = true; runDemo([mine.answer]); }
       });
     }
   }
@@ -336,59 +354,33 @@ register('round', (el, { place, idx }) => {
     back.hidden = true;   // auf dem Truhen-Bildschirm gibt es nichts zu verlieren
     const { res, helped } = outcome();
     adapt(station.id, res);
-    // Viel Hilfe gebraucht: Geschenk gibt es trotzdem, und die Station kommt bald wieder dran.
-    const practice = helped >= 3;
-    setPractice(station.id, practice);
+    // Viel Hilfe gebraucht: Die Station kommt bald wieder dran (auf der Karte und im Ort vorgeschlagen) – ohne Kommentar.
+    setPractice(station.id, helped >= 3);
     const today = roundsToday(station.id);
     const first = recordRound(station.id, place);
     const state = getState();
     const special = first ? firstGift(place, state.owned) : null;
+    // Die Truhe kommt nicht nach jeder Runde (so bleibt sie eine Überraschung): etwa zwei von drei Runden,
+    // nie zweimal hintereinander ohne, und immer beim ersten Besuch eines Ortes.
+    const chestNow = !!special || (state.noChest || 0) >= 1 || Math.random() < 0.65;
+    state.noChest = chestNow ? 0 : (state.noChest || 0) + 1;
+    save();
     const offer = special ? [special] : offerGifts(state.owned, 3);
     pony.style.left = '100%';
 
     area.innerHTML = `<div class="chest-stage">
-      <div class="big-chest">${chestSvg()}</div>
-      <div class="gifts"></div>
+      ${chestNow ? `<div class="big-chest">${chestSvg()}</div><div class="gifts"></div>` : `<div class="goal-pony">${ponySvg()}</div>`}
       <div class="result-actions" hidden>
         <button class="round-btn big castle-go" aria-label="Zur Burg">${ICON.castle}</button>
         <button class="round-btn big again" aria-label="Noch mal">${ICON.again}</button>
         <button class="round-btn big cont" aria-label="Weiter">${ICON.steps}</button>
       </div>
     </div>`;
-    const chest = area.querySelector('.big-chest');
-    const giftsEl = area.querySelector('.gifts');
     const actions = area.querySelector('.result-actions');
-    sfx('fanfare');
-    confetti();
-    fips.cheer();
-    await wait(700);
-    if (!alive) return;
-    sfx('chest');
-    chest.querySelector('.chest-svg').classList.add('open');
-    await wait(450);
-    if (!alive) return;
-    giftsEl.innerHTML = offer.map((g, k) => `<button class="gift-card" data-k="${k}" style="--k:${k}">${g === GEM ? '' : giftThumb(g.id)}</button>`).join('');
-    if (offer[0] === GEM) giftsEl.firstElementChild.innerHTML = giftThumb('edelstein');
-    fitThumbs(giftsEl);
-    const chestText = special ? T.chest_first : T.chest;
-    fips.say(practice ? [T.practice, chestText] : chestText);
-
     let picked = null;
-    let autoTimer = 0;
+    let autoTimer = 0, pickTimer = 0;
     const toCastle = () => go('castle', { from: { name: 'place', params: { place } }, highlight: picked && picked !== GEM ? picked.id : null, afterRound: true });
-    giftsEl.addEventListener('click', async e => {
-      const card = e.target.closest('.gift-card');
-      if (!card || picked) return;
-      picked = offer[Number(card.dataset.k)];
-      sfx('sparkle');
-      burst(card);
-      giftsEl.querySelectorAll('.gift-card').forEach(c => { if (c !== card) c.classList.add('away'); });
-      card.classList.add('chosen');
-      if (picked === GEM) addGem(); else ownGift(picked.id);
-      const more = !special && today >= MAX_TODAY;
-      const said = picked === GEM ? (more ? gemMore() : T.gem) : (more ? giftMore(picked) : giftText(picked));
-      await fips.say(said);
-      if (!alive) return;
+    const showActions = async () => {
       actions.hidden = false;
       replay(actions, 'pop');
       // Die Burg ist der Vorschlag: sie pulsiert. Fips nennt die drei Wege, jeder Knopf leuchtet kurz auf.
@@ -398,11 +390,57 @@ register('round', (el, { place, idx }) => {
       await fips.say(T.chest_next);
       if (!alive) return;
       autoTimer = setTimeout(() => { if (alive) { sfx('pop'); toCastle(); } }, AUTO_CASTLE_MS);
-    });
-
+    };
     actions.querySelector('.castle-go').addEventListener('click', () => { clearTimeout(autoTimer); sfx('pop'); toCastle(); });
     actions.querySelector('.again').addEventListener('click', () => { clearTimeout(autoTimer); sfx('tap'); go('round', { place, idx }); });
     actions.querySelector('.cont').addEventListener('click', () => { clearTimeout(autoTimer); sfx('tap'); go('place', { place }); });
+    sfx('fanfare');
+    confetti();
+    fips.cheer();
+
+    if (!chestNow) {
+      await fips.say(T.round_done);
+      if (alive) showActions();
+      return;
+    }
+    const chest = area.querySelector('.big-chest');
+    const giftsEl = area.querySelector('.gifts');
+    await wait(700);
+    if (!alive) return;
+    sfx('chest');
+    chest.querySelector('.chest-svg').classList.add('open');
+    await wait(450);
+    if (!alive) return;
+    giftsEl.innerHTML = offer.map((g, k) => `<button class="gift-card" data-k="${k}" style="--k:${k}">${g === GEM ? '' : giftThumb(g.id)}</button>`).join('');
+    if (offer[0] === GEM) giftsEl.firstElementChild.innerHTML = giftThumb('edelstein');
+    fitThumbs(giftsEl);
+    fips.say(special ? T.chest_first : T.chest);
+    // Wählt das Kind nichts aus: Fips erinnert, und die Geschenke hüpfen nacheinander (keins ist „das richtige").
+    const remind = () => {
+      pickTimer = setTimeout(() => {
+        if (!alive || picked) return;
+        fips.say(T.chest_pick);
+        giftsEl.querySelectorAll('.gift-card').forEach((c, k) => setTimeout(() => { if (alive && !picked) replay(c, 'anim-hop'); }, 400 + k * 450));
+        remind();
+      }, 10000);
+    };
+    remind();
+
+    giftsEl.addEventListener('click', async e => {
+      const card = e.target.closest('.gift-card');
+      if (!card || picked) return;
+      clearTimeout(pickTimer);
+      picked = offer[Number(card.dataset.k)];
+      sfx('sparkle');
+      burst(card);
+      giftsEl.querySelectorAll('.gift-card').forEach(c => { if (c !== card) c.classList.add('away'); });
+      card.classList.add('chosen');
+      if (picked === GEM) addGem(); else ownGift(picked.id);
+      const more = !special && today >= MAX_TODAY;
+      const said = picked === GEM ? (more ? gemMore() : T.gem) : (more ? giftMore(picked) : giftText(picked));
+      await fips.say(said);
+      if (alive) showActions();
+    });
   }
 
   next();

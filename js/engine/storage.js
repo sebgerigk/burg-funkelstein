@@ -59,7 +59,7 @@ const defaults = () => ({
     nameCaps: false,          // true: nur Großbuchstaben (LENA), sonst wie in der Schule (Lena)
     volume: 'normal',         // 'leise' | 'normal' | 'laut'
     sounds: true,             // Geräusche (Klingeln, Fanfare …); Fips spricht immer
-    ignoreMute: true,         // auch spielen, wenn das iPad stummgeschaltet ist
+    ignoreMute: false,        // true: auch spielen, wenn das iPad stummgeschaltet ist (sonst richtet sich die App danach)
     limitMin: 15,             // Spielzeit pro Tag, 0 = ohne Limit
     places: { schreib: true, zahl: true, musik: true, wald: true },
   },

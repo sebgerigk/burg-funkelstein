@@ -37,11 +37,15 @@ export function pickAndPlace(root, { items, targets, tryPlace }) {
       if (!dragging) { select(selected === it ? null : it); return; }
       it.classList.remove('dragging');
       // Ziel unter dem Finger (etwas Spielraum: das nächste Ziel in 6 vmin Umkreis zählt auch)
+      // Das Ziel direkt unter dem Finger gilt; sonst das nächste in 6 vmin Umkreis (nicht einfach das erste).
       const slack = Math.min(innerWidth, innerHeight) * 0.06;
-      const hit = [...root.querySelectorAll(targets)].find(t => {
+      const gap = t => {
         const r = t.getBoundingClientRect();
-        return ev.clientX > r.left - slack && ev.clientX < r.right + slack && ev.clientY > r.top - slack && ev.clientY < r.bottom + slack;
-      });
+        const dx = Math.max(r.left - ev.clientX, 0, ev.clientX - r.right), dy = Math.max(r.top - ev.clientY, 0, ev.clientY - r.bottom);
+        return Math.hypot(dx, dy);
+      };
+      const near = [...root.querySelectorAll(targets)].map(t => ({ t, d: gap(t) })).filter(x => x.d <= slack).sort((a, b) => a.d - b.d);
+      const hit = near.length ? near[0].t : null;
       it.style.transform = '';
       if (!(hit && tryPlace(it, hit))) { it.classList.add('back'); setTimeout(() => it.classList.remove('back'), 300); }
     };

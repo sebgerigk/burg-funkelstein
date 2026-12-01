@@ -35,7 +35,7 @@ const groups = step => [
 let problems = 0;
 const report = [];
 for (let step = 1; step <= 3; step++) {
-  let goodTries = 0, goodPass = 0, wobblyPass = 0, childPass = 0, pairs = 0;
+  let goodTries = 0, goodPass = 0, wobblyPass = 0, childPass = 0, pairs = 0, extraTries = 0, extraPass = 0;
   const confusions = [];
   const leaks = [];
   for (const g of groups(step)) {
@@ -49,6 +49,8 @@ for (let step = 1; step <= 3; step++) {
         if (ok(strokes, draw(strokes, 18).map(st => st.map(p => ({ x: p.x + 6, y: p.y - 5 }))))) childPass++;
       }
       if (ok(strokes, half(strokes))) leaks.push(name + ' halb');
+      // Freies Malen: eine Tür oder ein Fenster dazugemalt ist kein Fehler
+      if (g.free) { extraTries++; const door = [{ x: 190, y: 200 }, { x: 190, y: 170 }, { x: 210, y: 170 }, { x: 210, y: 200 }]; if (ok(strokes, [...draw(strokes, 6), door])) extraPass++; }
       if (ok(strokes, scribble())) leaks.push(name + ' gekritzelt');
     }
     // Ein anderes Bild derselben Art und Stufe malen (genau, ohne Zittern): darf nicht als richtig gelten
@@ -65,6 +67,7 @@ for (let step = 1; step <= 3; step++) {
   if (goodRate < 0.98) { problems++; report.push('  ✗ sorgfältiges Malen wird zu oft abgelehnt'); }
   if (wobblyRate < 0.85) { problems++; report.push('  ✗ zittriges Malen wird zu oft abgelehnt'); }
   if (step === 1 && childRate < 0.8) { problems++; report.push('  ✗ Stufe 2 ist für Dreijährige zu streng'); }
+  if (extraTries) { report.push(`  frei mit dazugemalter Tür: ${(extraPass / extraTries * 100).toFixed(0)} % richtig`); if (extraPass / extraTries < 0.9) { problems++; report.push('  ✗ dazugemalte Einzelheiten werden abgelehnt'); } }
   if (leaks.length) { problems++; report.push('  ✗ ' + leaks.slice(0, 8).join(', ')); }
   if (confusions.length > pairs * 0.03) { problems++; report.push('  ✗ zu viele Verwechslungen: ' + confusions.slice(0, 10).join(', ')); }
   else if (confusions.length) report.push('  (sehr ähnlich, gilt als richtig: ' + confusions.join(', ') + ')');
