@@ -523,3 +523,23 @@ Alter, Stufe (mit Beschreibung, die zu den Inhalten passt), Name (Lena/LENA, Hin
 `tools/audit.mjs`: neue Regeln (gleich viele nur mit „gleich" in der Frage, Bildfolgen nie schon richtig, Muster mit genug Wiederholungen und eindeutig, klare Gruppen, jeder gesprochene Satz steht in der Clip-Liste). `tools/drawcheck.mjs`: neue Toleranzen, eigene Regel für Buchstaben, Dreijährigen-Test. Neu im Browser (mit Playwright und `tools/serve.py`): `tools/playthrough.cjs` spielt jede Station auf jeder Stufe durch (alle 98 Kombinationen bestanden), `tools/mechanics.cjs` prüft Ansage-Sperre, Hilfe nach Wartezeit, Zurück durch Gedrückthalten, Tuch und Stufen-Anpassung (13 von 13 bestanden).
 
 **Stimme:** Für die neuen Sätze müssen die Clips auf dem Mac neu erzeugt werden (`python3 tools/gen-audio.py`); erst wenn `node tools/check.mjs --release` grün ist, kommt die neue Fassung auf `main`.
+
+---
+
+## 17. Malen auf dem iPad und QA-Panel Runde 2 (30.11.–01.12.2026)
+
+**Malen (Rückmeldung der Eltern):** Mit aufgelegter Hand war das Malen verwirrend, und es fühlte sich unnatürlich an. Ursachen: Jede Berührung zählte als derselbe Stift (die Hand mischte sich in den Strich), nach jedem Strich wurde geurteilt (Striche verschwanden, Fips redete dazwischen), auf hellen Formen war die eigene Linie kaum zu sehen. Jetzt (`js/games/pen.js`): nur ein Finger malt; großer Kontakt (Handballen) zählt nicht; kommt die Hand zuerst auf, übernimmt der Finger; mit dem Apple Pencil malen Finger nicht. Alle Zwischenpunkte, weiche Linie in kräftiger Farbe. Geurteilt wird erst, wenn das Kind innehält, und nur über Striche, die klar daneben liegen. Das eigene Bild bleibt nach dem Gelingen stehen. Geprüft mit simulierten Touch-Punkten samt Kontaktgröße (Handballen auf der Malfläche, zitternd): alte Fassung 3 von 6 Prüfungen falsch, neue alle richtig.
+
+**QA-Panel Runde 2:** Dieselben drei Prüfer (Berichte in `docs/qa/reports2/`) empfehlen die App jetzt (4–5 Jahre uneingeschränkt, 3 Jahre anfangs mit Erwachsenen). Von den Runde-1-Befunden waren 63 behoben, 19 teilweise, 1 nicht. Neu gefunden: 0 kritisch, 22 wichtig, 30 klein. Jeder Befund und seine Lösung: `docs/qa/umsetzung2.md`. Die wichtigsten Änderungen:
+
+- **Falsche Sätze behoben:** Kiste („Erst eins. Wir brauchen zwei."), „Was gehört nicht dazu?" erklärt immer wahr („Die anderen sind Tiere."), Bildfolgen erzählt mit zuerst – dann – zum Schluss, Name in der richtigen Reihenfolge mit stimmendem Schlusssatz, „der Schild", überall „genauso viele".
+- **Nicht mehr ohne Denken lösbar:** Turmtreppe (falsche Karten nie auf der Treppe), Auf einen Blick (nie Würfelbild auf den Karten, Stufe 4 wirklich kurz), Silben gemischt 1–4, Was kommt zuerst? (erstes Bild überall gleich oft).
+- **Musikgarten:** Fips spricht die Silben einzeln und trommelt dazu („Po – ny"; die Clips bekommen dafür kleine Pausen, `assets/audio/say.json`). Reime und Anfangslaute erst ab „Groß", ohne Fast-Reime und verwechselbare Laute; 12 Reimpaare. Glocken-Echo: nie mehr doppelt, nach drei Fehlern „Komm, wir spielen es zusammen!".
+- **Hilfe bringt überall etwas bei** (Formen, Größe, Raum, Gruppen, Farbwörter, gleiche Schilde), Ergebnis wird benannt.
+- **Stufen:** Start nach Alter 3/4/5 → Stufe 1/2/3; in den ersten Runden einer Station nach einer schweren Runde gleich zurück; „Groß"-Stationen nur nach Einstellung, Alter oder passenden Stationen (nie automatisch bei drei Jahren).
+- **Zeige-Hand:** nur auf sichtbaren Zielen; bei Antipp-Aufgaben fährt sie über alle Antworten, ohne die richtige zu verraten; keine Hand, wo die Station selbst vormacht.
+- **Neue Bilder:** Dino, Ufo, Gabel (Buchstaben D, U, G), Elefant, Krokodil, Giraffe, Tomate, Ananas, Mandarine, Schokolade, Schmetterling, Bohne, Nase, Schal, Tonne, Spiegel, Tatze.
+- **Belohnung:** Truhe in etwa zwei von drei Runden; kein „Das üben wir bald noch mal!"; große Bilderwand; reicheres Burgfest.
+- **Sonst:** „Neben" auf beiden Seiten, Alterskarte hinter der Eltern-Sperre, die App richtet sich nach der Stummschaltung (umstellbar), Bewegung reduzieren vollständiger, Elternbereich mit „Mitmachen".
+
+Prüfungen: `tools/audit.mjs` (neu u. a.: Treppe, Würfelbild, Fast-Reime, verwechselbare Laute, Gruppen), `tools/drawcheck.mjs` (neu: dazugemalte Tür beim freien Malen gilt), `tools/mechanics.cjs` (17 Prüfungen), Durchspiel aller Stationen auf allen Stufen.

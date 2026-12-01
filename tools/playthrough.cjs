@@ -147,9 +147,9 @@ async function solve(page) {
           await page.waitForFunction(s => document.querySelector('.chest-stage') || window.__tn !== s, sig, { timeout: 15000 });
           solved++;
         }
-        await page.waitForSelector('.gift-card', { timeout: 8000 });
-        await sleep(300);
-        await page.click('.gift-card', { force: true });
+        // Die Truhe kommt nicht nach jeder Runde: entweder Geschenk wählen oder gleich die Knöpfe am Ende
+        await page.waitForSelector('.gift-card, .goal-pony', { timeout: 8000 });
+        if (await page.$('.gift-card')) { await sleep(300); await page.click('.gift-card', { force: true }); }
         await page.waitForSelector('.result-actions:not([hidden])', { timeout: 12000 });
       } catch (e) { ok = false; errors.push(`${label}: ${e.message.split('\n')[0]} (nach ${solved} Aufgaben)`); if (SHOTS) await page.screenshot({ path: `${OUT}/${label}-FAIL.png` }); }
       const stepAfter = await page.evaluate(id => JSON.parse(localStorage.getItem('burg-funkelstein.v1')).step[id], st.id);
