@@ -69,7 +69,7 @@ LAUTE = [
     ("F", "fː", "fff – stimmlos gezischt, wie die fauchende Katze", "Fahne", "dauer", [T("Fff"), T("Fffff"), C("Fffahne", 450)]),
     ("W", "vː", "www – gesummt (stimmhaft), kein englisches w, kein „We“", "Wurm", "dauer", [T("Www"), T("Wwwww"), C("Wwwurm", 450)]),
     ("S", "zː", "sss wie am Anfang von „Sonne“ – summend (stimmhaft), nie „sch“, nie „Es“", "Sonne", "dauer", [T("Sss"), T("Sssss"), C("Sssonne", 450), C("Sonne", 160)]),
-    ("R", "ʁː", "rrr – hinten im Hals geknurrt, kein „er“", "Rakete", "dauer", [T("Rrr"), T("Rrrrr"), C("Rrrakete", 400)]),
+    ("R", "ʁː", "rrr – hinten im Hals geknurrt, kein „er“", "Rutsche", "dauer", [T("Rrr"), T("Rrrrr"), C("Rrrutsche", 400)]),
     ("H", "h", "ein hörbarer Hauch, etwa eine halbe Sekunde – kein „ha“", "Hund", "dauer", [T("Hhh"), C("Hhhund", 300), C("Hut", 140)]),
     ("J", "j", "jjj wie am Anfang von „Jacke“ – kein „Jot“", "Jacke", "dauer", [T("Jjj"), C("Jjjacke", 350), C("Jacke", 120)]),
     ("Z", "ts", "ts – kurz, kein „Zett“, kein summendes s", "Zebra", "kurz", [T("Ts"), T("Tss"), C("Zoo", 130), C("Zebra", 120)]),
