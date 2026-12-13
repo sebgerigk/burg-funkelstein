@@ -189,7 +189,12 @@ svg { display: block; }
 .hand.tapping { animation: handTap 1s ease-in-out infinite; }
 .hand.press svg { transform: scale(.88) translateY(4%); transition: transform .15s; }
 @keyframes handTap { 0%, 100% { transform: translateY(-2.4vmin); } 45%, 60% { transform: translateY(0) scale(.92); } }
-/* Solange Fips erklärt: Antippen wird nicht gewertet, das Ding wackelt nur kurz */
+/* Erst fragt Fips, dann kommen die Antworten: Solange er eine Aufgabe ansagt, ist nichts zum Antippen da
+   (round.js: .task.asking; dieselbe Liste wie ASK_HIDDEN in js/engine/util.js). Danach hüpfen sie herein. */
+.task.asking :is(.choice, .item, .side, .size-item, .gem, .mem-card, .pic-item, .raum-thing, .check):not(.shown) { visibility: hidden; }
+.pop-in { animation: popIn .38s calc(var(--k, 0) * 70ms) cubic-bezier(.3, 1.4, .5, 1) both; }
+@keyframes popIn { from { opacity: 0; scale: .4; } to { opacity: 1; scale: 1; } }
+/* Solange Fips erklärt: Antippen wird nicht gewertet, das Ding wackelt nur kurz (Glocken, Trommel, Malfläche) */
 .nudge { animation: nudge .35s ease; }
 @keyframes nudge { 30% { rotate: -4deg; } 70% { rotate: 4deg; } }
 .task.wake { animation: wake .45s ease; }
@@ -750,7 +755,7 @@ svg { display: block; }
   .glow { animation: none !important; }
   .hand.tapping { animation: none; }
   .confetti i { animation: none; top: auto; bottom: calc(var(--y, 50) * 1%); opacity: .9; }
-  .shake, .item.shake, .station.shake, .apple.shake, .nudge { animation: none !important; }
+  .shake, .item.shake, .station.shake, .apple.shake, .nudge, .pop-in { animation: none !important; }
   .screen, .task, .task.wake { animation: none; }
 }
 /* Während eine Aufgabe auf das Kind wartet, steht der Hintergrund still */

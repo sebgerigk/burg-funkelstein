@@ -2,13 +2,16 @@
 // Turmtreppe, Formen erkennen, Groß und klein.
 // Mengen über fünf werden auch in der Zehner-Kiste (2 × 5) gezeigt. Keine Rechenzeichen.
 // Hilfe bringt etwas bei: Fips zählt noch einmal mit, bevor die Antwort leuchtet.
-import { pick, rnd, shuffle, scatter, wait, shake } from '../engine/util.js';
+import { pick, rnd, shuffle, scatter, wait, shake, popIn } from '../engine/util.js';
 import { sfx } from '../engine/audio.js';
 import { T, NUM } from '../content/texts.js';
 import { thingSvg, dieSvg, basketSvg, basketFrontSvg, seesawSvg, clothSvg, fingersSvg, shapeSvg, stairsSvg, GEM_COLORS } from '../art/things.js';
 import { PIPS } from '../art/things.js';
 import { leastSeenFirst, markSeen } from '../engine/storage.js';
 import { oneFinger } from './drag.js';
+
+/** Antworten, die erst nach einer Frage erscheinen („Wie viele sind es?“): Sie hüpfen herein, wenn Fips fertig ist. */
+const showChoices = el => { el.hidden = false; popIn([...el.querySelectorAll('.choice')]); };
 
 const KINDS = ['edelstein', 'apfel', 'krone', 'hufeisen'];
 const TASKS = 5;
@@ -251,7 +254,6 @@ function mountZaehlen(root, t, api) {
   async function ask() {
     await wait(700);
     if (!api.alive()) return;
-    choices.hidden = false;
     const right = choices.querySelector(`[data-v="${t.n}"]`);
     api.setAnswer(right, {
       teach: async () => {
@@ -259,8 +261,11 @@ function mountZaehlen(root, t, api) {
         await countAlong(api, items);
       },
     });
-    api.prompt(t.digits ? T.wieviele_zahl : T.wieviele);
     choose(root, choices, t.n, api, { seen: `zaehlen:${t.n}` });
+    // Erst die Frage, dann die Antworten (wie bei jeder Aufgabe)
+    await api.prompt(t.digits ? T.wieviele_zahl : T.wieviele);
+    if (!api.alive()) return;
+    showChoices(choices);
   }
 }
 
@@ -441,8 +446,9 @@ function mountDazu(root, t, api) {
     }
     await wait(700);
     if (!api.alive()) return;
-    choices.hidden = false;
-    api.prompt(T.jetzt);
+    await api.prompt(T.jetzt);
+    if (!api.alive()) return;
+    showChoices(choices);
   })();
   api.setAnswer(choices.querySelector(`[data-v="${t.result}"]`), {
     teach: async () => {
@@ -571,8 +577,9 @@ function mountTreppe(root, t, api) {
     api.ready.then(async () => {
       await countAlong(api, steps.slice(0, t.missing), t.start - 1);
       if (!api.alive()) return;
-      choices.hidden = false;
-      api.prompt(T.treppe);
+      await api.prompt(T.treppe);
+      if (!api.alive()) return;
+      showChoices(choices);
     });
   }
   api.setAnswer(choices.querySelector(`[data-v="${t.n}"]`), { teach: () => countAlong(api, steps.slice(0, t.missing), t.start - 1) });
@@ -599,7 +606,7 @@ function mountFormen(root, t, api) {
   const cards = [...choices.querySelectorAll('.choice')];
   // Klein, erste Aufgabe: Fips stellt die Formen erst vor („Der Kreis! Das Dreieck! …").
   if (t.intro) api.ready.then(() => api.listen((async () => {
-    for (const c of cards) { if (!api.alive()) return; c.classList.add('help-count'); await Promise.race([api.talk(T.form_done(c.dataset.s)), wait(1400)]); c.classList.remove('help-count'); }
+    for (const c of cards) { if (!api.alive()) return; c.classList.add('help-count', 'shown'); popIn([c]); await Promise.race([api.talk(T.form_done(c.dataset.s)), wait(1400)]); c.classList.remove('help-count'); }
     await api.say(T.form_wo(t.target));
   })()));
   // Hilfe: Fips sagt, was die Form ausmacht („Ein Dreieck hat drei Ecken.").

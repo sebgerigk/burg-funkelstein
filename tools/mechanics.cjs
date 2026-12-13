@@ -22,15 +22,18 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   await sleep(300);
   const listening = await S(() => document.querySelector('.task-area').classList.contains('listening'));
   ok(listening, 'während der Ansage ist die Aufgabe gesperrt');
+  const vis = () => S(() => [...document.querySelectorAll('.shield-card')].map(c => getComputedStyle(c).visibility));
+  ok((await vis()).every(v => v === 'hidden'), 'während der Ansage sind die Antworten noch nicht zu sehen (erst fragt Fips)');
   const wrongBox = await p.$('.shield-card'); const bb = await wrongBox.boundingBox();
   await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
   await sleep(200);
   ok(!(await S(() => document.querySelector('.tried, .solved'))), 'Antippen während der Ansage zählt weder richtig noch falsch');
   await p.waitForFunction(() => !document.querySelector('.task-area.listening'), null, { timeout: 8000 });
-  ok(true, 'nach der Ansage ist die Aufgabe frei');
+  await sleep(100);
+  ok((await vis()).every(v => v === 'visible'), 'nach der Ansage hüpfen die Antworten herein und sind frei');
 
   // 2. Hilfe nach Wartezeit: 10 s Wiederholung, 20 s Leuchten mit Hand
-  await sleep(25000);   // 10 s, Wiederholung (gesperrt, solange Fips spricht), 10 s
+  await sleep(25000);   // 10 s, Wiederholung (Antworten bleiben antippbar), 10 s
   const glow = await S(() => !!document.querySelector('.glow'));
   const hand = await S(() => { const h = document.querySelector('.hand'); return h && !h.hidden && h.classList.contains('tapping'); });
   ok(glow && hand, 'nach 20 s ohne Tippen leuchtet die Antwort und die Hand zeigt hin');
@@ -83,6 +86,28 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   // Dreijährige bekommen keine Buchstaben, auch wenn eine Station schon Stufe 3 erreicht hat
   const lock = await S(async () => { const L = await import('./js/engine/level.js'); const s = await import('./js/engine/storage.js'); s.setSetting('alter', 3); s.getState().step['wald-farben'] = 3; const v = L.stationVisible({ id: 'schreib-buchstaben', minStep: 2 }); s.setSetting('alter', 4); return v; });
   ok(lock === false, 'Alter 3: Buchstaben bleiben versteckt, auch wenn eine Station Stufe 3 hat');
+  // 6. Fips noch einmal fragen sperrt nicht: Die Frage war schon da, Antippen zählt sofort
+  await S(() => import('./js/engine/storage.js').then(s => { s.getState().step['wald-paare'] = 0; s.save(); window.__go('round', { place: 'wald', idx: 1 }); }));
+  await p.waitForFunction(() => document.querySelector('.task-area') && !document.querySelector('.task-area.listening'), null, { timeout: 8000 });
+  await sleep(200);
+  await p.click('.fips-btn', { force: true }); await sleep(400);
+  ok(!(await S(() => document.querySelector('.task-area').classList.contains('listening'))), 'Fips antippen: er fragt noch einmal, die Aufgabe bleibt frei');
+  await S(() => { const t = window.__t; document.querySelector(`.shield-card[data-k="${t.choices.findIndex(c => c.right)}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true })); });
+  await sleep(200);
+  ok(await S(() => !!document.querySelector('.task .solved, .task.solved, .solved')), 'Antwort, während Fips die Frage wiederholt – zählt');
+
+  // 7. „Wie viele sind es?": die Zahlen erscheinen erst nach der Frage
+  await S(() => import('./js/engine/storage.js').then(s => { s.getState().step['zahl-zaehlen'] = 0; s.getState().played['zahl-zaehlen'] = 1; s.save(); window.__go('round', { place: 'zahl', idx: 0 }); }));
+  await p.waitForFunction(() => document.querySelector('.field .item') && !document.querySelector('.task-area.listening'), null, { timeout: 8000 });
+  await sleep(200);
+  const nItems = await S(() => document.querySelectorAll('.field .item').length);
+  for (let k = 0; k < nItems; k++) { await p.evaluate(k => document.querySelector(`.field .item[data-i="${k}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true })), k); await sleep(150); }
+  await p.waitForFunction(() => !!document.querySelector('.task-area.listening'), null, { timeout: 8000 });
+  ok(await S(() => document.querySelector('.count-wrap .choices').hidden), '„Wie viele sind es?": während der Frage sind die Zahlen noch nicht da');
+  await p.waitForFunction(() => !document.querySelector('.task-area.listening'), null, { timeout: 8000 });
+  await sleep(100);
+  ok(await S(() => !document.querySelector('.count-wrap .choices').hidden), '… danach erscheinen sie');
+
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'alle Prüfungen bestanden');
   await b.close();

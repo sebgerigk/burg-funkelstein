@@ -8,7 +8,7 @@ import { getState, recordRound, roundsToday, ownGift, addGem, setPractice, addDr
 import { stepOf, adapt } from '../engine/level.js';
 import { sfx, preload } from '../engine/audio.js';
 import { gestureAt } from '../engine/tap.js';
-import { h, pick, wait, withTimeout, shake, burst, confetti, replay } from '../engine/util.js';
+import { h, pick, wait, withTimeout, shake, burst, confetti, replay, popIn, ASK_HIDDEN } from '../engine/util.js';
 import { PLACES } from '../content/places.js';
 import { T, giftText, giftMore, gemMore } from '../content/texts.js';
 import { offerGifts, firstGift, GEM } from '../content/castle.js';
@@ -69,9 +69,10 @@ register('round', (el, { place, idx }) => {
   const back = el.querySelector('.back');
   const fips = createFips();
   el.appendChild(fips.el);
+  // Fips noch einmal fragen: Die Frage hat das Kind schon gehört – währenddessen darf es antworten.
   fips.onTap(() => {
     if (area.classList.contains('listening')) return;
-    if (task && !task.over) { listen(fips.say(task.prompt)); }
+    if (task && !task.over) fips.say(task.prompt);
     else if (!task) fips.say(T.chest_pick);
   });
 
@@ -99,7 +100,10 @@ register('round', (el, { place, idx }) => {
   // Tastatur und Vorlese-Hilfen: dort zählt der normale Klick (kein Kind tippt so).
   back.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') go('place', { place }); });
 
-  /* ---------- Zuhören: solange Fips erklärt, zählt kein Antippen ---------- */
+  /* ---------- Zuhören: erst fragt Fips, dann kommen die Antworten ---------- */
+  // Solange Fips eine Aufgabe ansagt, ist noch nichts zum Antippen da: Antworten und Dinge zum Zählen, Ziehen oder
+  // Umdrehen erscheinen erst, wenn er fertig ist (.task.asking, CSS). So tippt kein Kind auf etwas, das nicht reagiert.
+  // Was Fips dabei zeigen muss (Glocken, Trommel, Malfläche), bleibt zu sehen; Antippen zählt dort erst danach.
   let listenId = 0;
   function listen(promise) {
     const id = ++listenId;
@@ -108,15 +112,27 @@ register('round', (el, { place, idx }) => {
     return withTimeout(Promise.resolve(promise), 15000).then(() => {
       if (id !== listenId || !alive) return;
       area.classList.remove('listening');
-      adoptHeld();
       const t = area.querySelector('.task');
-      if (t) replay(t, 'wake');
+      if (t && !t.classList.contains('asking')) replay(t, 'wake');
       resetIdle();
+      // Erst wenn die Station nicht gleich weiterspricht (Bilder nennen, vorlesen …), ist die Ansage zu Ende.
+      setTimeout(() => {
+        if (!alive || area.classList.contains('listening')) return;
+        reveal();
+      }, 0);
     });
   }
+  function reveal() {
+    const t = area.querySelector('.task.asking');
+    if (t) t.classList.remove('asking');
+    // Erst die liegenden Finger übernehmen (solange alles in voller Größe dasteht), dann hüpfen die Dinge herein –
+    // das, was ein Finger schon hält, nicht.
+    const grabbed = adoptHeld();
+    if (t) popIn([...t.querySelectorAll(ASK_HIDDEN)].filter(n => !n.classList.contains('shown') && !n.closest('[hidden]') && !grabbed.some(g => n.contains(g))));
+  }
   const NUDGE = 'button, .item, .gem, .pic-item, .card, .side, .mem-card, .apple, .flag-choice, .seq-card, .drum, .bell';
-  // Wer schon während der Ansage den Finger auf ein Ding oder die Malfläche legt, geht nicht leer aus:
-  // Liegt der Finger noch, wenn Fips fertig ist, beginnt dort das Ziehen oder Malen (früher geschah dann gar nichts).
+  // Wer schon während der Ansage den Finger auflegt, geht nicht leer aus: Liegt der Finger noch, wenn Fips fertig
+  // ist, und ist darunter jetzt ein Ding zum Ziehen oder die Malfläche, beginnt dort das Ziehen oder Malen.
   // Ziehen und Malen kennzeichnen ihre Fläche mit data-gesture (drag.js, pen.js).
   const held = new Map();   // pointerId -> { target, last }
   const onGesture = node => { const g = gestureAt(node); return !!g && area.contains(g); };
@@ -126,20 +142,25 @@ register('round', (el, { place, idx }) => {
     e.preventDefault();
     const n = e.target.closest(NUDGE);
     if (n && area.contains(n)) { sfx('tap'); replay(n, 'nudge'); }
-    if (onGesture(e.target)) held.set(e.pointerId, { target: e.target, last: e });
+    held.set(e.pointerId, { target: e.target, last: e });
   }, true);
   area.addEventListener('pointermove', e => { const k = held.get(e.pointerId); if (k) k.last = e; }, true);
   ['pointerup', 'pointercancel'].forEach(ev => area.addEventListener(ev, e => held.delete(e.pointerId), true));
   function adoptHeld() {
-    for (const [pointerId, { target, last: l }] of [...held]) {
+    const grabbed = [];
+    for (const [pointerId, { last: l }] of [...held]) {
       held.delete(pointerId);
-      if (!target.isConnected || !area.contains(target)) continue;
+      // Was liegt JETZT unter dem Finger? (Das Ding ist vielleicht eben erst erschienen.)
+      const target = document.elementFromPoint(l.clientX, l.clientY);
+      if (!target || !area.contains(target) || !onGesture(target)) continue;
+      grabbed.push(target);
       target.dispatchEvent(new PointerEvent('pointerdown', {
         bubbles: true, cancelable: true, composed: true, pointerId, pointerType: l.pointerType, isPrimary: l.isPrimary,
         clientX: l.clientX, clientY: l.clientY, screenX: l.screenX, screenY: l.screenY,
         width: l.width, height: l.height, pressure: l.pressure || 0.5, button: 0, buttons: 1,
       }));
     }
+    return grabbed;
   }
   area.addEventListener('click', e => {
     if (area.classList.contains('listening')) { e.stopPropagation(); e.preventDefault(); }
@@ -155,7 +176,7 @@ register('round', (el, { place, idx }) => {
   function onIdle() {
     if (!alive || !task || task.over) return;
     idleStage++;
-    if (idleStage === 1) listen(fips.say(task.prompt));
+    if (idleStage === 1) fips.say(task.prompt);   // noch einmal fragen – Antworten bleiben antippbar
     else if (task.answer) showAnswer('idle');
     else if (task.demo) runDemo(task.demo);
     resetIdle();
@@ -326,7 +347,7 @@ register('round', (el, { place, idx }) => {
     hideHand();
     if (i >= tasks.length) return finish();
     area.innerHTML = '';
-    const wrap = h('<div class="task"></div>');
+    const wrap = h('<div class="task asking"></div>');
     area.appendChild(wrap);
     const t = tasks[i];
     if (window.__test) { window.__t = t; window.__tn = (window.__tn || 0) + 1; }   // nur für die automatischen Durchspiel-Tests

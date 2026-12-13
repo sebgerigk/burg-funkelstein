@@ -28,6 +28,13 @@ for (const f of [...walk(join(ROOT, 'js')), join(ROOT, 'css/app.css')]) {
   const rel = relative(ROOT, f);
   if (!sw.includes(`'${rel}'`)) fail(`${rel} fehlt in sw.js (CORE) – und CACHE hochzählen.`);
 }
+// Was erscheint, wenn Fips fertig gefragt hat: dieselbe Liste in js/engine/util.js (ASK_HIDDEN) und css/app.css (.task.asking).
+{
+  const util = readFileSync(join(ROOT, 'js/engine/util.js'), 'utf8').match(/ASK_HIDDEN = '([^']+)'/);
+  const css = readFileSync(join(ROOT, 'css/app.css'), 'utf8').match(/\.task\.asking :is\(([^)]+)\)/);
+  const set = s => (s ? s[1].split(',').map(x => x.trim()).sort().join(',') : '');
+  if (!util || !css || set(util) !== set(css)) fail('ASK_HIDDEN (js/engine/util.js) und .task.asking (css/app.css) nennen nicht dieselben Dinge.');
+}
 // Sprach-Clips: Fehlt einer, spricht das Gerät mit seiner eigenen Stimme – dann hört das Kind zwei Stimmen.
 // Mit --release (vor jedem Veröffentlichen auf main) ist das ein Fehler, sonst nur ein Hinweis.
 const clips = JSON.parse(readFileSync(join(ROOT, 'assets/audio/index.json'), 'utf8'));

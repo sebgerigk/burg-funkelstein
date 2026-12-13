@@ -176,20 +176,23 @@ function mountPick(root, t, api) {
   const cards = [...root.querySelectorAll('.choice')];
   const right = cards.find(c => c.dataset.id === t.right);
   // Fips nennt die Bilder, damit jedes Kind dieselben Wörter im Kopf hat (Mütze oder Hut?).
-  const nameAll = async () => {
+  // Die Frage ist da schon gestellt: Wer die Antwort hört, darf gleich tippen – dann hört Fips auf aufzuzählen.
+  let tapped = false;
+  const nameAll = async (stopOnTap = true) => {
     for (const c of cards) {
-      if (!api.alive()) return;
+      if (!api.alive() || (stopOnTap && tapped)) return;
       c.classList.add('help-count');
       await Promise.race([api.talk(T.wort(c.dataset.id)), wait(1400)]);
       c.classList.remove('help-count');
     }
   };
-  api.ready.then(() => api.listen(nameAll()));
-  api.setAnswer(right, { teach: async () => { await api.say(T.wort(t.id)); await nameAll(); } });
+  api.ready.then(() => nameAll());
+  api.setAnswer(right, { teach: async () => { await api.say(T.wort(t.id)); await nameAll(false); } });
   api.setDemo(() => cards);
   root.querySelector('.choices').addEventListener('click', e => {
     const c = e.target.closest('.choice');
     if (!c || root.classList.contains('solved')) return;
+    tapped = true;
     if (c.dataset.id === t.right) {
       root.classList.add('solved');
       markSeen(`${t.kind === 'reime' ? 'reim' : 'anlaut'}:${t.id}`);

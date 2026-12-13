@@ -33,6 +33,22 @@ export function replay(el, cls) {
   el.classList.add(cls);
 }
 
+/**
+ * Was erst erscheint, wenn Fips die Aufgabe angesagt hat (round.js, .task.asking in app.css – dort dieselbe Liste):
+ * Antworten und Dinge zum Zählen, Ziehen oder Umdrehen. Glocken, Trommel und Malfläche bleiben zu sehen.
+ * Was Fips beim Ansagen zeigt, bekommt die Klasse „shown" (es ist dann schon da).
+ */
+export const ASK_HIDDEN = '.choice, .item, .side, .size-item, .gem, .mem-card, .pic-item, .raum-thing, .check';
+
+/** Lässt Elemente nacheinander hereinhüpfen (z. B. die Antworten, wenn Fips fertig gefragt hat). */
+export function popIn(els) {
+  els.forEach((el, k) => {
+    el.style.setProperty('--k', k);
+    replay(el, 'pop-in');
+    setTimeout(() => el.classList.remove('pop-in'), 400 + k * 70);
+  });
+}
+
 /** Lässt ein Element kurz wackeln (daneben getippt). */
 export const shake = el => replay(el, 'shake');
 

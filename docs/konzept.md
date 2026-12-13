@@ -619,7 +619,20 @@ Geprüft mit `node tools/touchsize.cjs` (jetzt 28 Prüfungen, 14 neue zum Antipp
 scheitert an 11 davon, einige als Folge der vorigen) und dem Durchspiel-Test mit Berührungen statt Mausklicks
 (`TOUCH=1 node tools/playthrough.cjs`).
 
-Gemessen, aber noch nicht geändert: Solange Fips eine Aufgabe ansagt, zählt Antippen absichtlich nicht (das Ding
-wackelt nur). Mit den echten Clips dauert das zu Beginn jeder Aufgabe 1–6 s, im Mittel etwa 2,8 s; am längsten im
-Musikgarten (Silben 6 s, Echo 5–6 s), bei „In die Kiste", „Mein Name", „Wo sind mehr?" (Groß) und „Fahnen-Muster"
-(Klein) um 5 s.
+Erst zuhören, dann tippen: Solange Fips eine Aufgabe ansagt, zählt Antippen absichtlich nicht. Mit den echten
+Clips dauert das zu Beginn jeder Aufgabe 1–6 s (im Mittel etwa 2,8 s). Bisher waren die Antworten in dieser Zeit
+schon zu sehen – ein Kind tippte, und nichts geschah. Jetzt erscheinen die Antworten erst, wenn Fips fertig ist
+(sie springen nacheinander auf, `.task.asking` in `round.js`, Liste `ASK_HIDDEN` in `util.js`); was nicht zu
+sehen ist, kann man nicht zu früh antippen. Die Szene (Truhen, Schattenplätze, Kiste, Räume) bleibt sichtbar.
+- Bei „Wie viele sind es?", „Wie viele dazu?" und der Treppe kommen die Zahlen erst nach der Frage; bei den Formen
+  (Klein) erscheint jede Form, wenn Fips sie nennt.
+- Fips noch einmal antippen (und die Erinnerung nach einer Pause) wiederholt die Aufgabe, ohne zu sperren: Die
+  Antworten bleiben dabei antippbar. Bei „Reime" und „Wie fängt es an?" hört Fips auf, die Bilder zu nennen,
+  sobald das Kind tippt.
+- Liegt ein Finger beim Erscheinen schon auf einem Ding zum Ziehen, hat das Kind es sofort in der Hand.
+- Noch gesperrt, aber sichtbar: Fips' Vorspiel bei Glocken-Echo und Silben-Trommel (5–6 s) – das gehört zum
+  neuen Musikgarten-Entwurf.
+
+`node tools/check.mjs` prüft, dass die Liste in `util.js` und die in `app.css` gleich sind; `tools/mechanics.cjs`
+prüft, dass Antworten während der Ansage verborgen und danach da sind und dass Antippen während der Wiederholung
+zählt.
