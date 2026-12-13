@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const NUM = ['null', 'eins', 'zwei'];
 
 async function idle(page, ms = 12000) {
-  await page.waitForFunction(() => { const a = document.querySelector('.task-area'); return a && !a.classList.contains('listening'); }, null, { timeout: ms }).catch(() => {});
+  await page.waitForFunction(() => { const a = document.querySelector('.task-area'); return a && !a.classList.contains('listening') && !a.querySelector('.task.asking'); }, null, { timeout: ms }).catch(() => {});
 }
 const T = page => page.evaluate(() => window.__t);
 const press = (page, sel) => (TOUCH ? page.tap(sel, { force: true, timeout: 5000 }) : page.click(sel, { force: true, timeout: 5000 }));
