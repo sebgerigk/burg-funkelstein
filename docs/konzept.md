@@ -607,9 +607,19 @@ Jetzt entscheidet die App selbst, was ein Antippen ist (`js/engine/tap.js`, für
 - Ein Daumen am Rand oder eine aufliegende Hand stören nicht. Die liegende Hand selbst zählt nicht: mit anderen
   Berührungen auf dem Glas gilt nur, was kürzer als 1,2 s war (allein bis 3 s – ein Kind darf lange drücken).
 - Patscht die ganze Hand auf mehrere Dinge zugleich, zählt nichts; zwei Finger auf demselben Ding zählen einmal.
-- Wischt der Finger von einem Ding zum anderen, zählt nichts.
+- Wischt der Finger von einem Ding zum anderen, zählt nichts. Schnelles Tippen nacheinander (Trommeln, Zählen)
+  zählt jedes Mal – als „ganze Hand" gelten nur Finger, die gleichzeitig auf dem Glas liegen.
+- Knapp daneben zählt: bis zu einer halben Fingerbreite (höchstens 28 px) neben einem Ding gilt das Tippen für
+  dieses Ding – der Browser hilft so bis etwa 15 px. Liegen zwei Dinge fast gleich nah (Tippen in die Lücke),
+  wird nicht geraten.
 - Den Klick, den der Browser vielleicht noch schickt, verwirft die App – nichts zählt doppelt. Maus, Tastatur,
   Eingabefelder und der Elternbereich (Scrollen) bleiben, wie sie waren.
 
-Geprüft mit `node tools/touchsize.cjs` (jetzt 23 Prüfungen, 9 neue zum Antippen; die veröffentlichte Fassung
-scheitert an 7 davon) und dem Durchspiel-Test mit Berührungen statt Mausklicks (`TOUCH=1 node tools/playthrough.cjs`).
+Geprüft mit `node tools/touchsize.cjs` (jetzt 28 Prüfungen, 14 neue zum Antippen; die veröffentlichte Fassung
+scheitert an 11 davon, einige als Folge der vorigen) und dem Durchspiel-Test mit Berührungen statt Mausklicks
+(`TOUCH=1 node tools/playthrough.cjs`).
+
+Gemessen, aber noch nicht geändert: Solange Fips eine Aufgabe ansagt, zählt Antippen absichtlich nicht (das Ding
+wackelt nur). Mit den echten Clips dauert das zu Beginn jeder Aufgabe 1–6 s, im Mittel etwa 2,8 s; am längsten im
+Musikgarten (Silben 6 s, Echo 5–6 s), bei „In die Kiste", „Mein Name", „Wo sind mehr?" (Groß) und „Fahnen-Muster"
+(Klein) um 5 s.

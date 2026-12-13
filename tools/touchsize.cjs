@@ -189,6 +189,11 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
       for (let k = 1; k <= 8; k++) await touch('touchMove', [F(e1.x + (e3.x - e1.x) * k / 8, e1.y + (e3.y - e1.y) * k / 8, 21)]);
       await touch('touchEnd', []); await sleep(300);
       ok((await counted()) === 1, 'Antippen: der Finger wischt von einem Ding zum anderen – nichts zählt');
+
+      await idle(); const quick = await items();
+      for (const q of quick.slice(0, 3)) { await touch('touchStart', [F(q.x, q.y, 21)]); await sleep(20); await touch('touchEnd', []); await sleep(40); }
+      await sleep(300);
+      ok((await counted()) === 4, 'Antippen: drei schnelle Tipper nacheinander (60 ms Abstand) – alle zählen');
     } else console.log('- Antippen (Hand): zu wenig Dinge, übersprungen');
   }
 
@@ -223,6 +228,24 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
     ok((await filled()) === 0, 'In die Kiste: während der Ansage angetippt und losgelassen – zählt nicht');
   }
   await p.evaluate(() => { window.__speakMs = 300; });
+
+  // ---------- Knapp daneben (der Browser hilft dabei bis etwa 15 px; tap.js muss das auch) ----------
+  // Zwei Karten mit 12 px Lücke, auf einer leeren Seite (die App-Listener aus tap.js bleiben aktiv).
+  await p.evaluate(() => {
+    document.body.innerHTML = '<div id="c" style="position:fixed;inset:0;background:#fff"><div class="card" id="ka" style="position:absolute;left:300px;top:300px;width:160px;height:160px"></div>'
+      + '<div class="card" id="kb" style="position:absolute;left:472px;top:300px;width:160px;height:160px"></div></div>';
+    window.hitA = 0; window.hitB = 0;
+    document.getElementById('c').addEventListener('click', e => { if (e.target.closest('#ka')) window.hitA++; if (e.target.closest('#kb')) window.hitB++; });
+  });
+  const hits = () => p.evaluate(() => [window.hitA, window.hitB]);
+  await tap({ x: 288, y: 380 }, 21);
+  ok(String(await hits()) === '1,0', 'Knapp daneben: 12 px links neben der Karte – zählt für die Karte');
+  await tap({ x: 380, y: 284 }, 31);
+  ok(String(await hits()) === '2,0', 'Knapp daneben: 16 px über der Karte (fester Finger) – zählt');
+  await tap({ x: 255, y: 380 }, 21);
+  ok(String(await hits()) === '2,0', 'Weit daneben: 45 px neben der Karte – zählt nicht');
+  await tap({ x: 466, y: 380 }, 31);
+  ok(String(await hits()) === '2,0', 'Genau in die Lücke zwischen zwei Karten – es wird nicht geraten');
 
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} fehlgeschlagen` : 'alle bestanden');
