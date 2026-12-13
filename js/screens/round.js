@@ -460,7 +460,7 @@ register('round', (el, { place, idx }) => {
       win.classList.add('grown');
       sfx(growing.sound);
       burst(win, { n: 18, spread: 160 });
-      await fips.say(growText(growing, grownTo));
+      await fips.say(today >= MAX_TODAY ? [growText(growing, grownTo), T.chest_one] : growText(growing, grownTo));
       if (alive) showActions();
       return;
     }
