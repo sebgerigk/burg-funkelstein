@@ -49,6 +49,8 @@ const defaults = () => ({
   practice: {},
   // Geschenke in der Burg (id -> true) und Edelsteine, wenn alles gesammelt ist
   owned: {}, gems: 0,
+  // Das Geschenk, das gerade wächst ({ id, stage } oder null), und die Reihenfolge der Tiere (die ersten drei sind draußen)
+  growing: null, herd: [],
   // Bilder, die das Kind gemalt hat (für die Burgmauer), und erreichte Burgfeste
   drawings: [], feasts: 0,
   // Einstellungen aus dem Elternbereich
@@ -203,8 +205,26 @@ export function addFeast() {
   save();
 }
 
-export function ownGift(id) {
+/** Ein Geschenk kommt in die Burg. grows: Es kommt klein an (Stufe 1) und wächst mit den nächsten Runden. */
+export function ownGift(id, grows = false) {
   state.owned = { ...state.owned, [id]: true };
+  if (grows) state.growing = { id, stage: 1 };
+  save();
+}
+
+/** Das wachsende Geschenk wächst eine Stufe; bei der Stufe last ist es fertig. Gibt die neue Stufe zurück. */
+export function growGift(last) {
+  const g = state.growing;
+  if (!g) return 0;
+  const stage = g.stage + 1;
+  state.growing = stage >= last ? null : { id: g.id, stage };
+  save();
+  return stage;
+}
+
+/** Welche Tiere draußen sind (die ersten drei) und welche im Stall. */
+export function setHerd(herd) {
+  state.herd = herd;
   save();
 }
 

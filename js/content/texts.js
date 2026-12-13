@@ -305,6 +305,28 @@ export const giftName = gift => `${cap(gift.the)}!`;
 export const giftMore = gift => `${giftText(gift)} ${T.chest_one}`;
 export const gemMore = () => `${T.gem} ${T.chest_one}`;
 
+// Geschenke wachsen in der Burg (siehe js/content/castle.js): „Deine Rose ist gewachsen!"
+const art = gift => gift.the.split(' ')[0];
+/** „die Rose" -> „Deine Rose", „der rote Umhang" -> „Dein roter Umhang" */
+const yours = gift => {
+  const [a, w, ...rest] = gift.the.split(' ');
+  const adj = w[0] === w[0].toLowerCase();
+  if (a === 'die') return ['Deine', w, ...rest].join(' ');
+  return ['Dein', adj ? w + (a === 'der' ? 'r' : 's') : w, ...rest].join(' ');
+};
+const pron = gift => ({ die: 'sie', der: 'er', das: 'es' })[art(gift)];
+// Je Art: [nach dem Aussuchen, Stufe 2, Stufe 3 (fertig)]
+const GROW = {
+  plant: [g => `Spiel weiter, dann wächst ${pron(g)}!`, g => `${yours(g)} ist gewachsen!`, g => `${yours(g)} ist jetzt ganz groß!`],
+  bloom: [g => `Spiel weiter, dann wächst ${pron(g)}!`, g => `${yours(g)} ist gewachsen!`, g => `${yours(g)} blüht!`],
+  animal: [g => `Spiel weiter, dann wächst ${pron(g)}!`, g => `${yours(g)} ist gewachsen!`, g => `${yours(g)} ist jetzt groß!`],
+  hoist: [g => `Spiel weiter, dann geht ${pron(g)} höher!`, g => `${yours(g)} geht höher!`, g => `${yours(g)} weht ganz oben!`],
+  build: [g => `Spiel weiter, dann wird ${pron(g)} fertig!`, g => `${yours(g)} ist halb fertig!`, g => `${yours(g)} ist fertig!`],
+  stars: [() => 'Spiel weiter, dann kommen mehr Sterne!', () => 'Am Himmel sind mehr Sterne!', () => 'Dein Sternenhimmel ist fertig!'],
+};
+/** Was Fips sagt, wenn ein Geschenk die Stufe stage erreicht (1 = gerade ausgesucht, 3 = fertig). */
+export const growText = (gift, stage) => GROW[gift.grow][stage - 1](gift);
+
 /**
  * Wie die Computerstimme einen Clip sprechen soll, wenn das nicht der Text selbst ist (für tools/gen-audio.py):
  * Silben einzeln mit kurzen Pausen („Po – ny!" -> „Po [[slnc 350]] ni!") und Silben, die anders geschrieben werden müssen.

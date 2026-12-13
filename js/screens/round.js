@@ -4,14 +4,14 @@
 // wie es geht (Mitzählen, Vormachen), dann leuchtet die Antwort und die Hand zeigt hin.
 // Passiert eine Weile nichts, hilft Fips von selbst – das zählt aber nicht als „schwer".
 import { register, go } from '../engine/router.js';
-import { getState, recordRound, roundsToday, ownGift, addGem, setPractice, addDrawing, save } from '../engine/storage.js';
+import { getState, recordRound, roundsToday, ownGift, growGift, setHerd, addGem, setPractice, addDrawing, save } from '../engine/storage.js';
 import { stepOf, adapt } from '../engine/level.js';
 import { sfx, preload } from '../engine/audio.js';
 import { gestureAt } from '../engine/tap.js';
 import { h, pick, wait, withTimeout, shake, burst, confetti, replay, popIn, ASK_HIDDEN } from '../engine/util.js';
 import { PLACES } from '../content/places.js';
-import { T, giftText, giftMore, gemMore } from '../content/texts.js';
-import { offerGifts, firstGift, GEM } from '../content/castle.js';
+import { T, giftText, giftMore, gemMore, growText } from '../content/texts.js';
+import { offerGifts, firstGift, giftById, GEM, STAGES, isAnimal, herdOf, bringOut } from '../content/castle.js';
 import { zaehlen } from '../games/zaehlen.js';
 import { spuren } from '../games/spuren.js';
 import { wald } from '../games/wald.js';
@@ -19,7 +19,8 @@ import { musik } from '../games/musik.js';
 import { createFips } from '../art/fips.js';
 import { ponySvg, flagSvg, chestSvg } from '../art/things.js';
 import { handSvg } from '../art/hand.js';
-import { giftThumb, fitThumbs } from './castle.js';
+import { giftThumb, growThumb, fitThumbs } from './castle.js';
+import { giftArt } from '../art/castle.js';
 import { ICON } from '../art/icons.js';
 import { roomSvg } from '../art/rooms.js';
 
@@ -403,16 +404,24 @@ register('round', (el, { place, idx }) => {
     const first = recordRound(station.id, place);
     const state = getState();
     const special = first ? firstGift(place, state.owned) : null;
-    // Die Truhe kommt nicht nach jeder Runde (so bleibt sie eine Überraschung): etwa zwei von drei Runden,
-    // nie zweimal hintereinander ohne, und immer beim ersten Besuch eines Ortes.
-    const chestNow = !!special || (state.noChest || 0) >= 1 || Math.random() < 0.65;
-    state.noChest = chestNow ? 0 : (state.noChest || 0) + 1;
-    save();
+    // Was es am Ende gibt: Wächst gerade ein Geschenk, wächst es ein Stück (Truhe erst, wenn es fertig ist –
+    // so kommt etwa alle drei Runden ein neues Ding in die Burg). Beim ersten Besuch eines Ortes immer die Truhe.
+    // Ist alles gesammelt (Edelsteine), kommt die Truhe etwa in zwei von drei Runden, nie zweimal hintereinander nicht.
     const offer = special ? [special] : offerGifts(state.owned, 3);
+    const growing = !special && state.growing ? giftById(state.growing.id) : null;
+    const chestNow = !!special || (!growing && (offer[0] !== GEM || (state.noChest || 0) >= 1 || Math.random() < 0.65));
+    state.noChest = chestNow || growing ? 0 : (state.noChest || 0) + 1;
+    save();
+    let grownTo = 0;
+    if (growing) {
+      grownTo = growGift(STAGES);
+      // Ein Tier ist groß: Es kommt nach draußen (ist der Stall voll, geht ein anderes hinein).
+      if (grownTo === STAGES && isAnimal(growing.id)) { const st = getState(); setHerd(bringOut(herdOf(st.owned, st.growing, st.herd), growing.id)); }
+    }
     pony.style.left = '100%';
 
     area.innerHTML = `<div class="chest-stage">
-      ${chestNow ? `<div class="big-chest">${chestSvg()}</div><div class="gifts"></div>` : `<div class="goal-pony">${ponySvg()}</div>`}
+      ${chestNow ? `<div class="big-chest">${chestSvg()}</div><div class="gifts"></div>` : growing ? `<div class="grow-window">${growThumb(growing.id, grownTo - 1)}</div>` : `<div class="goal-pony">${ponySvg()}</div>`}
       <div class="result-actions" hidden>
         <button class="round-btn big castle-go" aria-label="Zur Burg">${ICON.castle}</button>
         <button class="round-btn big again" aria-label="Noch mal">${ICON.again}</button>
@@ -422,7 +431,7 @@ register('round', (el, { place, idx }) => {
     const actions = area.querySelector('.result-actions');
     let picked = null;
     let autoTimer = 0, pickTimer = 0;
-    const toCastle = () => go('castle', { from: { name: 'place', params: { place } }, highlight: picked && picked !== GEM ? picked.id : null, afterRound: true });
+    const toCastle = () => go('castle', { from: { name: 'place', params: { place } }, highlight: growing ? growing.id : picked && picked !== GEM ? picked.id : null, afterRound: true });
     const showActions = async () => {
       actions.hidden = false;
       replay(actions, 'pop');
@@ -441,6 +450,20 @@ register('round', (el, { place, idx }) => {
     confetti();
     fips.cheer();
 
+    if (growing) {
+      // Erst wie es war, dann wächst es (mit Funkeln und seinem Klang).
+      const win = area.querySelector('.grow-window');
+      fitThumbs(win);
+      await wait(1100);
+      if (!alive) return;
+      win.querySelector('.grow-now').innerHTML = giftArt(growing.id, grownTo);
+      win.classList.add('grown');
+      sfx(growing.sound);
+      burst(win, { n: 18, spread: 160 });
+      await fips.say(growText(growing, grownTo));
+      if (alive) showActions();
+      return;
+    }
     if (!chestNow) {
       await fips.say(T.round_done);
       if (alive) showActions();
@@ -478,9 +501,10 @@ register('round', (el, { place, idx }) => {
       burst(card);
       giftsEl.querySelectorAll('.gift-card').forEach(c => { if (c !== card) c.classList.add('away'); });
       card.classList.add('chosen');
-      if (picked === GEM) addGem(); else ownGift(picked.id);
+      // Neue Geschenke kommen klein an und wachsen mit den nächsten Runden (die vom ersten Besuch sind gleich fertig).
+      if (picked === GEM) addGem(); else ownGift(picked.id, !!picked.grow);
       const more = !special && today >= MAX_TODAY;
-      const said = picked === GEM ? (more ? gemMore() : T.gem) : (more ? giftMore(picked) : giftText(picked));
+      const said = picked === GEM ? (more ? gemMore() : T.gem) : more ? giftMore(picked) : picked.grow ? [giftText(picked), growText(picked, 1)] : giftText(picked);
       await fips.say(said);
       if (alive) showActions();
     });

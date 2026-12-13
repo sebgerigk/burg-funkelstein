@@ -209,6 +209,8 @@ Je Station: wie oft gespielt, Stufe, Hilfe-Quote der letzten Runden, „zuletzt 
 
 ### Die Schatztruhe
 
+(Stand heute: Die Truhe kommt nur, wenn kein Geschenk mehr wächst – etwa alle drei Runden; siehe Abschnitt 23.)
+
 Nach jeder Runde springt die Truhe auf, Funken sprühen, und **drei Geschenke** liegen darin (als große Bilder). Das Kind tippt eins an; es fliegt in die Burg. Fertig. Keine Zahlen, keine Preise, nichts verpasst – die anderen zwei kommen ein andermal wieder.
 
 - Die drei Geschenke stammen aus verschiedenen Kategorien und sind noch nicht in der Burg.
@@ -670,3 +672,46 @@ noch mal zusammen, Muster statt Gleichmaß, Fips tanzt, Melodie kommt nach einem
 
 Vor dem Veröffentlichen: 45 neue Sätze brauchen Sprach-Clips (`python3 tools/gen-audio.py` auf dem Mac).
 
+
+## 23. Die Burg füllt sich langsamer: Geschenke wachsen, Dinge haben ein Zuhause (13.12.2026)
+
+Rückmeldung: Die Burg ist schnell voll und mit Geschenken zugestellt. Befund: Nach etwa zwei von drei Runden kam ein
+neues Ding dazu, jedes an seinem eigenen Platz, alle gleichzeitig sichtbar.
+
+**Langsamer – Geschenke wachsen.** Ein Geschenk aus der Truhe kommt klein an und wird mit den nächsten zwei Runden fertig
+(`STAGES`, `growing` im Spielstand). Solange es wächst, gibt es am Ende der Runde keine Truhe, sondern das Geschenk wächst
+in einem runden Fenster ein Stück, mit Funkeln und seinem Klang. Erst wenn es fertig ist, kommt wieder die Truhe – also
+etwa ein neues Ding alle drei Runden (vorher etwa zwei). Wie es wächst, passt zum Ding (`grow` in `js/content/castle.js`):
+
+| Art | Stufe 1 → 2 → 3 | Fips |
+|---|---|---|
+| Blumen, Kürbis, Apfelbaum | Keimling (der Pilz: ganz klein) → kleine Pflanze → groß | „Deine Rose ist gewachsen!" – „Deine Rose blüht!" |
+| Tiere | Tierkind → halb groß → groß | „Dein Pony ist gewachsen!" – „Dein Pony ist jetzt groß!" |
+| Fahnen | unten am Mast → halb hoch → oben | „Deine rote Fahne geht höher!" – „… weht ganz oben!" |
+| Brunnen, Laterne, Schaukel, Umhang, Schild, Ball, Kissen, Wimpel | vorgezeichnet (gestrichelt) → halb angemalt → fertig (die Wimpelkette: 3, 5, 8 Wimpel) | „Dein Brunnen ist halb fertig!" – „… ist fertig!" |
+| Sternenhimmel | Mond → zwei Sterne → alle | „Am Himmel sind mehr Sterne!" |
+
+Beim Aussuchen sagt Fips, was kommt: „Die Rose kommt in deine Burg! Spiel weiter, dann wächst sie!" Die Geschenke vom
+ersten Besuch eines Ortes (Krone, Feder, Fee, Harfe) sind gleich fertig. Sind alle Geschenke gesammelt, gibt es wie bisher
+Edelsteine in etwa zwei von drei Runden. Die Burgfeste bleiben bei 8, 16, 24 und 32 Geschenken – sie kommen jetzt nur
+später.
+
+**Ordentlicher – Dinge haben ein Zuhause.**
+- **Stall** (links, ab dem dritten Tier): Höchstens drei Tiere sind draußen, die anderen im Stall. Bei jedem Besuch der
+  Burg kommt eins heraus und ein anderes geht hinein; Antippen des Stalls öffnet die Tür und wechselt auch (Fips nennt das
+  Tier, das herauskommt). Ein neues Tier ist immer draußen. Reihenfolge: `herd` im Spielstand (`bringOut`, `rotateHerd`).
+- **Beet** (rechts vorn): Rose, Sonnenblume, Tulpe, Kürbis und Pilz wachsen nebeneinander in einem Beet.
+- **Fips' Korb** (links vorn, neben Fips): Kissen und Ball liegen darin.
+- **Schaukel** hängt am Apfelbaum und kommt deshalb erst in die Truhe, wenn der Baum da ist (`needs`).
+- Umhang und Schild trägt die Figur; die Laterne steht am Tor, der Brunnen beim Stall, die Harfe an der Burgmauer
+  (vorher halb am Bildrand und hinter Fips).
+
+Bestehende Spielstände: Alles, was schon da ist, ist fertig; die Tiere teilen sich beim ersten Besuch auf (die zuletzt
+gewonnenen sind draußen).
+
+Geprüft: `tools/mechanics.cjs` (neu: Truhe → zwei Runden Wachsen → fertig → erst dann wieder Truhe; fünf Tiere: drei
+draußen und ein Stall, Antippen wechselt und bleibt gespeichert; ein wachsendes Tierkind ist zusätzlich draußen; zwei Tiere:
+noch kein Stall), `tools/playthrough.cjs` (wartet am Rundenende auch auf das Wachsen), Bildschirmfotos aller Stufen.
+
+Vor dem Veröffentlichen: 68 neue Sätze brauchen Sprach-Clips (zusammen mit den 45 aus Abschnitt 22: 113;
+`python3 tools/gen-audio.py` auf dem Mac).

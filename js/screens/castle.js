@@ -1,13 +1,13 @@
 // Die eigene Burg: hier stehen alle Geschenke. Antippen lässt sie sich bewegen und klingen.
 import { register, go } from '../engine/router.js';
 import { timeIsUp } from '../engine/playtime.js';
-import { getState, addFeast } from '../engine/storage.js';
+import { getState, addFeast, setHerd } from '../engine/storage.js';
 import { sfx, preload } from '../engine/audio.js';
 import { replay, wait, confetti, burst } from '../engine/util.js';
-import { GIFTS, giftById, feastDue, feastSoon } from '../content/castle.js';
+import { GIFTS, giftById, feastDue, feastSoon, herdOf, rotateHerd, isAnimal, OUTSIDE } from '../content/castle.js';
 import { T, FIGURES, giftName, gemsText } from '../content/texts.js';
 import { picSvg } from '../art/wald.js';
-import { castleScene, giftArt } from '../art/castle.js';
+import { castleScene, giftArt, growArt } from '../art/castle.js';
 import { createFips } from '../art/fips.js';
 import { ICON } from '../art/icons.js';
 
@@ -15,6 +15,8 @@ const S = 'stroke="#3d2b4a" stroke-width="5" stroke-linejoin="round" stroke-line
 
 /** Vorschaubild eines Geschenks. Der Bildausschnitt wird nach dem Einfügen mit fitThumbs() gesetzt. */
 export const giftThumb = id => `<svg class="gift-thumb" viewBox="0 0 100 100" aria-hidden="true"><g ${S}>${giftArt(id)}</g></svg>`;
+/** Ein wachsendes Geschenk auf Stufe stage, im Ausschnitt des fertigen Geschenks (fitThumbs() danach aufrufen). */
+export const growThumb = (id, stage) => `<svg class="gift-thumb" viewBox="0 0 100 100" aria-hidden="true"><g ${S}>${growArt(id, stage)}</g></svg>`;
 
 /** Setzt bei allen Vorschaubildern den Ausschnitt so, dass das Geschenk ganz zu sehen ist. */
 export function fitThumbs(root) {
@@ -35,7 +37,12 @@ register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound =
   const st = getState();
   const count = GIFTS.filter(g => st.owned[g.id]).length;
   const drawings = (st.drawings || []).slice(-6);
-  el.innerHTML = `<div class="castle-view">${castleScene({ owned: st.owned, gems: st.gems, figure: st.figure, highlight, order: GIFTS.map(g => g.id) })}</div>
+  // Die Tiere wechseln sich ab: bei jedem Besuch kommt eins aus dem Stall, dafür geht ein anderes hinein
+  // (nicht, wenn gerade ein Tier neu dazugekommen ist – das soll man sehen).
+  let herd = herdOf(st.owned, st.growing, st.herd);
+  if (!(highlight && isAnimal(highlight))) herd = rotateHerd(herd);
+  setHerd(herd);
+  el.innerHTML = `<div class="castle-view">${castleScene({ owned: st.owned, gems: st.gems, figure: st.figure, highlight, order: GIFTS.map(g => g.id), growing: st.growing, herd })}</div>
     <header class="hud"><button class="round-btn back" aria-label="Zurück">${ICON.back}</button><div class="plank">Deine Burg</div><span></span></header>
     ${drawings.length ? `<button class="gallery-btn" aria-label="Deine Bilder">${drawingSvg(drawings[drawings.length - 1])}</button>
       <div class="gallery-wall" hidden><div class="wall">${drawings.map(d => `<span class="wall-pic">${drawingSvg(d)}</span>`).join('')}</div></div>` : ''}`;
@@ -91,7 +98,27 @@ register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound =
     sfx('sparkle');
     setTimeout(() => dot.remove(), 100);
   });
+  // Stall antippen: die Tür geht auf, ein Tier kommt heraus, ein anderes geht hinein.
+  let stallBusy = false;
+  const openStall = () => {
+    const stall = scene.querySelector('.stall');
+    if (stallBusy) return;
+    stallBusy = true;
+    setTimeout(() => { stallBusy = false; }, 1700);
+    replay(stall, 'open');
+    sfx('pop');
+    if (herd.length <= OUTSIDE) { scene.querySelectorAll('.gift.animal').forEach((g, i) => setTimeout(() => { if (alive) replay(g, 'anim-hop'); }, 300 + i * 150)); return; }
+    const out = herd[OUTSIDE];
+    herd = rotateHerd(herd);
+    setHerd(herd);
+    const inside = new Set(herd.slice(OUTSIDE));
+    scene.querySelectorAll('.gift.animal').forEach(g => g.classList.toggle('inside', inside.has(g.dataset.id)));
+    const gift = giftById(out);
+    setTimeout(() => { if (alive) { sfx(gift.sound); fips.say(giftName(gift)); } }, 700);
+  };
+
   scene.addEventListener('click', e => {
+    if (e.target.closest('.stall')) { openStall(); return; }
     const g = e.target.closest('.gift');
     if (g) {
       const id = g.dataset.id;

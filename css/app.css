@@ -455,6 +455,23 @@ svg { display: block; }
 .anim-swim { animation: swim 1.4s ease-in-out; }
 .anim-spin { animation: spin .9s ease; transform-origin: 50% 50%; }
 .castle-figure { cursor: pointer; transform-box: fill-box; transform-origin: 50% 100%; }
+/* Noch nicht fertige Dinge sind erst vorgezeichnet (gestrichelt), dann halb angemalt */
+.sketch, .sketch * { fill: none; stroke: #8b7a9a; stroke-dasharray: 9 7; }
+/* Tiere gehen in den Stall und kommen wieder heraus (--dx/--dy: Weg zur Stalltür) */
+.gift.animal { transition: transform 1s ease-in-out, opacity 1s ease-in; }
+.gift.animal.inside { transform: translate(var(--dx), var(--dy)) scale(.25); opacity: 0; pointer-events: none; }
+.home.stall { cursor: pointer; }
+.stall-door { transform-box: fill-box; transform-origin: 50% 100%; }
+.stall.open .stall-door { animation: doorOpen 1.6s ease-in-out; }
+@keyframes doorOpen { 30%, 70% { transform: scaleX(.15); } }
+/* Am Ende einer Runde: das Geschenk wächst */
+.grow-window {
+  width: 36vmin; height: 36vmin; padding: 2vmin; border-radius: 50%; background: #fff; border: .7vmin solid var(--ink);
+  box-shadow: 0 0 0 1.4vmin #fff6a8, 0 1vmin 0 1.4vmin rgba(61, 43, 74, .25); animation: giftIn .5s both;
+}
+.grow-window .gift-thumb { width: 100%; height: 100%; overflow: visible; }
+.grow-window.grown .grow-now { animation: grownPop .8s ease; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes grownPop { 0% { transform: scale(.7); } 55% { transform: scale(1.12); } 100% { transform: none; } }
 
 /* ---------- Eltern ---------- */
 .screen-eltern { background: #f4f0fa; }
@@ -813,6 +830,9 @@ svg { display: block; }
   .shake, .item.shake, .station.shake, .apple.shake, .nudge, .pop-in { animation: none !important; }
   .screen, .task, .task.wake { animation: none; }
   .fips.bop .fips-btn, .fips.dancing .fips-btn { animation: none; }
+  .gift.animal { transition: opacity .4s; }
+  .gift.animal.inside { transform: none; }
+  .stall.open .stall-door, .grow-window.grown .grow-now { animation: none; }
   .float-note { animation-duration: .01s; }
 }
 /* Während eine Aufgabe auf das Kind wartet, steht der Hintergrund still */

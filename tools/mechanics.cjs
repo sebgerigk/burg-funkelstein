@@ -167,6 +167,77 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   await clickSel(`.choice[data-a="${ans}"]`);
   await p.waitForFunction(b => window.__tn !== b, before, { timeout: 15000 }).then(() => ok(true, '… richtiges Tier: weiter'), () => ok(false, '… richtiges Tier: weiter'));
 
+  // ---------- Burg: Geschenke wachsen, Tiere wohnen im Stall ----------
+  // Eigene Seite mit kurzer Sprechzeit (sonst dauern die vier Runden zu lange)
+  const ctx2 = await b.newContext({ viewport: { width: 1024, height: 768 } });
+  await ctx2.addInitScript(() => { window.__test = true; Object.defineProperty(window, 'speechSynthesis', { value: { speak(u) { setTimeout(() => u.onend && u.onend(), 250); }, cancel() {}, getVoices: () => [] }, configurable: true }); });
+  const q = await ctx2.newPage();
+  q.on('pageerror', e => errs.push(e.message));
+  await q.goto(process.env.BASE || 'http://localhost:8140/'); await q.waitForSelector('.start');
+  const Q = (fn, arg) => q.evaluate(fn, arg);
+  const qState = () => Q(() => JSON.parse(localStorage.getItem('burg-funkelstein.v1')));
+  const setQ = patch => Q(async patch => { const s = await import('./js/engine/storage.js'); s.resetProgress(); const st = s.getState(); Object.assign(st, { figure: 'ritter', introSeen: true, played: { 'musik-tempo': 3 }, step: { 'musik-tempo': 0 } }, patch); st.settings = { ...s.settings(), alter: 4, limitMin: 0 }; s.save(); }, patch);
+  const qClick = async sel => { const e = await q.$(sel); const r = await e.boundingBox(); await q.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+  // Eine Runde „Schnecke oder Hase?" spielen, bis zum Ende
+  const playRound = async () => {
+    await Q(() => window.__go('round', { place: 'musik', idx: 1 }));
+    for (let k = 0; k < 5; k++) {
+      await q.waitForFunction(() => window.__t && !document.querySelector('.task-area.listening') && !document.querySelector('.task.asking'), null, { timeout: 30000 });
+      const before = await Q(() => window.__tn);
+      await qClick(`.choice[data-a="${await Q(() => window.__t.answer)}"]`);
+      await q.waitForFunction(b => window.__tn !== b || document.querySelector('.chest-stage'), before, { timeout: 15000 });
+    }
+    await q.waitForSelector('.gift-card, .grow-window, .goal-pony', { timeout: 10000 });
+  };
+  await setQ({ owned: {}, growing: null });
+  await q.click('.start', { force: true }); await q.waitForSelector('.screen-map');
+  // 12. Neues Geschenk kommt klein an, wächst zwei Runden, dann erst wieder die Truhe
+  await playRound();
+  ok(!!(await q.$('.gift-card')), 'Burg: nach der ersten Runde kommt die Truhe');
+  await q.waitForTimeout(400);
+  await qClick('.gift-card');
+  await q.waitForSelector('.result-actions:not([hidden])', { timeout: 15000 });
+  let st2 = await qState();
+  const gid = st2.growing && st2.growing.id;
+  ok(!!gid && st2.owned[gid] && st2.growing.stage === 1, `… das Geschenk (${gid}) kommt klein an (Stufe 1)`);
+  await playRound();
+  st2 = await qState();
+  ok(!(await q.$('.gift-card')) && !!(await q.$('.grow-window')) && st2.growing && st2.growing.stage === 2, '… nächste Runde: keine Truhe, es wächst (Stufe 2)');
+  await q.waitForSelector('.result-actions:not([hidden])', { timeout: 15000 });
+  await playRound();
+  st2 = await qState();
+  ok(!!(await q.$('.grow-window')) && st2.growing === null, '… dann ist es fertig');
+  await q.waitForSelector('.result-actions:not([hidden])', { timeout: 15000 });
+  await qClick('.castle-go');
+  await q.waitForSelector('.castle-scene');
+  ok(await Q(id => !!document.querySelector(`.castle-scene .gift.new[data-id="${id}"]:not(.growing)`), gid), '… und leuchtet fertig in der Burg');
+  await playRound();
+  ok(!!(await q.$('.gift-card')), '… erst danach kommt wieder die Truhe');
+
+  // 13. Höchstens drei Tiere draußen; Stall antippen: ein anderes kommt heraus
+  const five = { pony: true, hund: true, katze: true, huhn: true, igel: true };
+  await setQ({ owned: five, growing: null, herd: [] });
+  await Q(() => window.__go('castle', {}));
+  await q.waitForSelector('.castle-scene');
+  const outside = () => Q(() => [...document.querySelectorAll('.gift.animal:not(.inside)')].map(g => g.dataset.id).sort().join(','));
+  const out1 = await outside();
+  ok(out1.split(',').length === 3 && !!(await q.$('.stall')), `Burg: fünf Tiere – drei draußen (${out1}), ein Stall`);
+  await qClick('.stall');
+  await q.waitForTimeout(300);
+  const out2 = await outside();
+  ok(out2.split(',').length === 3 && out2 !== out1, `… Stall antippen: ein anderes Tier kommt heraus (${out2})`);
+  ok((await qState()).herd.slice(0, 3).sort().join(',') === out2, '… und das bleibt gespeichert');
+  // Ein Tierkind, das gerade wächst, ist immer draußen
+  await setQ({ owned: { ...five, schwan: true }, growing: { id: 'schwan', stage: 1 }, herd: [] });
+  await Q(() => window.__go('castle', {}));
+  await q.waitForSelector('.castle-scene');
+  ok((await outside()).split(',').includes('schwan') && (await outside()).split(',').length === 4, '… ein wachsendes Tierkind ist zusätzlich draußen');
+  // Zwei Tiere: noch kein Stall
+  await setQ({ owned: { pony: true, hund: true }, growing: null, herd: [] });
+  await Q(() => window.__go('castle', {}));
+  await q.waitForSelector('.castle-scene');
+  ok(!(await q.$('.stall')) && (await outside()).split(',').length === 2, '… zwei Tiere: noch kein Stall');
+
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'alle Prüfungen bestanden');
   await b.close();
