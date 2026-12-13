@@ -1,6 +1,6 @@
 // Durchspiel-Test im Browser: jede Station auf jeder Stufe einmal lösen, Fehler sammeln, Stufe danach melden.
 // Braucht Playwright (npm i -D playwright) und den laufenden Testserver:  python3 tools/serve.py 8140
-// Aufruf:  node tools/playthrough.cjs [Ordner für Bilder] [Teil der Stations-id] [Stufen, z. B. 0,3]
+// Aufruf:  node tools/playthrough.cjs [Ordner für Bilder] [Teil der Stations-id] [Stufen, z. B. 0,3]   (anderer Server: BASE=http://localhost:8142/)
 // Die App gibt ihre Aufgaben nur im Testmodus heraus (window.__test, siehe js/screens/round.js).
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -92,9 +92,33 @@ async function solve(page) {
     case 'muster': await idle(page, 20000); await tap(page, `.flag-choice[data-c="${t.answer}"]`); break;
     case 'ablauf': if (t.firstOnly) await tap(page, '.seq-card[data-f="0"]'); else for (const f of [0, 1, 2]) { await tap(page, `.seq-card[data-f="${f}"]`); await sleep(200); } break;
     case 'raum': await tap(page, '.raum-thing'); await tap(page, `.raum-zone[data-z="${t.where}"]`); break;
-    case 'silben': await idle(page, 25000); await sleep(300); for (let k = 0; k < t.n; k++) { await tap(page, '.drum'); await sleep(250); } await sleep(3200); break;
+    case 'silben': {
+      // Erst trommelt Fips (mit dem Kind zusammen), dann ist das Kind allein dran
+      await page.waitForSelector('.syl-wrap[data-phase="alone"]', { timeout: 30000 });
+      for (let k = 0; k < t.n; k++) { await press(page, '.drum'); await sleep(250); }
+      break;
+    }
     case 'reime': case 'anlaut': await idle(page, 20000); await tap(page, `.choice[data-id="${t.right}"]`); break;
-    case 'echo': await idle(page, 20000); for (const k of t.seq) { await tap(page, `.bell[data-k="${k}"]`); await sleep(200); } break;
+    case 'echo': await idle(page, 20000); await page.waitForSelector('.bells:not(.wait)', { timeout: 20000 }); for (const k of t.seq) { await press(page, `.bell[data-k="${k}"]`); await sleep(200); } break;
+    case 'konzert': {
+      // Frei spielen: im Takt tippen, bis das nächste Fähnchen kommt
+      const sig = await page.evaluate(() => window.__tn);
+      const instr = ['.instr.stump', '.instr.f0', '.instr.f2', '.instr.frog', '.instr.f1', '.instr.bird'];
+      for (let k = 0; k < 60; k++) {
+        if (await page.evaluate(s => document.querySelector('.chest-stage') || window.__tn !== s, sig)) break;
+        await press(page, instr[k % instr.length]);
+        await sleep(400);
+      }
+      break;
+    }
+    case 'tempo': case 'hoch': await idle(page, 40000); await tap(page, `.choice[data-a="${t.answer}"]`); break;
+    case 'rhythmus': {
+      await idle(page, 20000);
+      await page.waitForSelector('.rhy-wrap:not(.wait)', { timeout: 20000 });
+      await press(page, '.drum');
+      for (const g of t.gaps) { await sleep(g * t.beat * 1000 - 40); await press(page, '.drum'); }
+      break;
+    }
     default: throw new Error('unbekannte Art ' + t.kind);
   }
 }
@@ -112,7 +136,7 @@ async function solve(page) {
   const errors = [];
   page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-  await page.goto('http://localhost:8140/');
+  await page.goto(process.env.BASE || 'http://localhost:8140/');
   await page.waitForSelector('.start');
   // Spielstand über das Speicher-Modul der App setzen (beim Neuladen würde die App ihn sonst überschreiben)
   await page.evaluate(async () => {

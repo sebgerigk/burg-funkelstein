@@ -252,12 +252,41 @@ const SFX = {
   bell3: () => { tone(1046, 0, 0.9, 'sine', 0.18); tone(2093, 0, 0.4, 'sine', 0.04); },
   // Das Pony wiehert (kurz, freundlich)
   whinny: () => { tone(880, 0, 0.5, 'triangle', 0.09, 620); tone(1040, 0.05, 0.35, 'sine', 0.05, 760); },
+  // Gartenkonzert: der Frosch quakt (zweimal, tief), der Vogel zwitschert (drei kurze Pfiffe), der Baumstumpf klopft
+  frog: () => { [0, 0.16].forEach(t => { tone(190, t, 0.13, 'square', 0.06, 150); tone(380, t, 0.1, 'triangle', 0.08, 300); }); },
+  bird: () => { [0, 0.11, 0.22].forEach((t, k) => tone(2200 + k * 250, t, 0.08, 'sine', 0.07, 3200 + k * 200)); },
+  stump: () => { tone(200, 0, 0.18, 'triangle', 0.3, 110); noise(0, 0.05, 0.25, 1800); },
 };
 
-const SFX_LEN = { tap: 0.08, pop: 0.14, correct: 0.42, wrong: 0.35, sparkle: 0.45, fanfare: 1.15, chest: 0.8, hop: 0.13, count: 0.1, place: 0.2, whoosh: 0.35, hammer: 0.4, trace: 0.05, boing: 0.3, chime: 0.7, splash: 0.3, flap: 0.27, snore: 0.9, whinny: 0.5, drum: 0.25, bell0: 0.9, bell1: 0.9, bell2: 0.9, bell3: 0.9 };
+const SFX_LEN = { tap: 0.08, pop: 0.14, correct: 0.42, wrong: 0.35, sparkle: 0.45, fanfare: 1.15, chest: 0.8, hop: 0.13, count: 0.1, place: 0.2, whoosh: 0.35, hammer: 0.4, trace: 0.05, boing: 0.3, chime: 0.7, splash: 0.3, flap: 0.27, snore: 0.9, whinny: 0.5, drum: 0.25, bell0: 0.9, bell1: 0.9, bell2: 0.9, bell3: 0.9, frog: 0.3, bird: 0.32, stump: 0.18 };
 
-// Auch bei „Geräusche aus" bleiben die leisen Hinweise, die zur Aufgabe gehören (Glocken, Trommel).
-const QUIET_OK = ['bell0', 'bell1', 'bell2', 'bell3', 'drum'];
+// Auch bei „Geräusche aus" bleiben die Klänge, die zur Aufgabe gehören (Musikgarten).
+const QUIET_OK = ['bell0', 'bell1', 'bell2', 'bell3', 'drum', 'frog', 'bird', 'stump'];
+
+/** Frequenz eines Tons: MIDI-Nummer (60 = eingestrichenes c). */
+export const midiHz = m => 440 * 2 ** ((m - 69) / 12);
+
+/**
+ * Musikgarten: eine kleine Melodie, genau getaktet. notes: [{ m: MIDI-Nummer, t: Sekunden ab Beginn, d: Dauer }].
+ * Immer derselbe weiche Klang (wie ein Holz-Glockenspiel), egal ob hoch oder tief – das Kind soll die Tonhöhe
+ * hören, nicht den Klang. Unter dem Grundton liegen Obertöne, damit auch tiefe Töne aus dem iPad-Lautsprecher kommen.
+ * Gibt die Länge in Sekunden zurück (0, wenn kein Ton möglich ist).
+ */
+export function playNotes(notes) {
+  if (!ctx || ctx.state !== 'running' || !notes.length) return 0;
+  const lead = 0.06;
+  try {
+    for (const n of notes) {
+      const f = midiHz(n.m), d = n.d || 0.4;
+      tone(f, lead + n.t, d, 'triangle', 0.2);
+      tone(f * 2, lead + n.t, d * 0.6, 'sine', 0.06);
+      tone(f * 4, lead + n.t, Math.min(0.08, d * 0.3), 'sine', 0.03);
+    }
+  } catch { return 0; }
+  const end = Math.max(...notes.map(n => n.t + (n.d || 0.4)));
+  busyUntil = Math.max(busyUntil, ctx.currentTime + lead + end);
+  return lead + end;
+}
 
 export function sfx(name) {
   if (!ctx || ctx.state !== 'running' || !SFX[name]) return;

@@ -12,7 +12,7 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   await ctx.addInitScript(() => { window.__test = true; Object.defineProperty(window, 'speechSynthesis', { value: { speak(u) { setTimeout(() => u.onend && u.onend(), 2500); }, cancel() {}, getVoices: () => [] }, configurable: true }); });
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('http://localhost:8140/'); await p.waitForSelector('.start');
+  await p.goto(process.env.BASE || 'http://localhost:8140/'); await p.waitForSelector('.start');
   await p.evaluate(async () => { const s = await import('./js/engine/storage.js'); s.resetProgress(); const st = s.getState(); st.figure = 'ritter'; st.introSeen = true; st.played = { 'wald-paare': 1, 'zahl-dazu': 1, 'zahl-blick': 1 }; st.settings = { ...s.settings(), alter: 4, limitMin: 0 }; s.save(); });
   await p.click('.start', { force: true }); await p.waitForSelector('.screen-map');
   const S = async fn => p.evaluate(fn);
@@ -107,6 +107,65 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   await p.waitForFunction(() => !document.querySelector('.task-area.listening'), null, { timeout: 8000 });
   await sleep(100);
   ok(await S(() => !document.querySelector('.count-wrap .choices').hidden), '… danach erscheinen sie');
+
+  // ---------- Musikgarten ----------
+  const startMusik = (id, idx, step) => p.evaluate(([id, idx, step]) => import('./js/engine/storage.js').then(s => { const g = s.getState(); g.step[id] = step; g.played[id] = 1; s.save(); window.__go('round', { place: 'musik', idx }); }), [id, idx, step]);
+  const tn = () => S(() => window.__tn);
+  const clickSel = async sel => { const e = await p.$(sel); const r = await e.boundingBox(); await p.mouse.click(r.x + r.width / 2, r.y + r.height / 2); };
+
+  // 8. Wörter trommeln (Klein): erst zusammen, dann allein; zu wenig getrommelt -> noch mal zusammen
+  await startMusik('musik-silben', 5, 0);
+  await p.waitForSelector('.syl-wrap[data-phase="together"]', { timeout: 15000 });
+  ok(true, 'Wörter trommeln: zuerst trommelt Fips das Wort, das Kind darf mittrommeln');
+  await clickSel('.drum'); await sleep(100);
+  ok((await S(() => document.querySelectorAll('.syl-arcs .arc.empty').length)) === 0, '… Mittrommeln zählt nicht als Antwort');
+  await p.waitForSelector('.syl-wrap[data-phase="alone"]', { timeout: 20000 });
+  const nSyl = await S(() => window.__t.n);
+  ok((await S(() => document.querySelectorAll('.syl-arcs .arc.empty').length)) === nSyl, 'Allein (Klein): so viele leere Bögen wie Silben');
+  let before = await tn();
+  await clickSel('.drum');
+  if (nSyl > 1) {
+    await p.waitForSelector('.syl-wrap[data-phase="together"]', { timeout: 8000 });
+    ok(await S(() => !!document.querySelector('.drum.tried')), 'zu wenig getrommelt und aufgehört: sanfter Hinweis, dann noch einmal zusammen');
+    await p.waitForSelector('.syl-wrap[data-phase="alone"]', { timeout: 25000 });
+    for (let k = 0; k < nSyl; k++) { await clickSel('.drum'); await sleep(200); }
+  }
+  await p.waitForFunction(b => window.__tn !== b, before, { timeout: 20000 }).then(() => ok(true, 'alle Bögen voll: geschafft, ohne Warten'), () => ok(false, 'alle Bögen voll: geschafft, ohne Warten'));
+
+  // 9. Trommel-Echo (Groß): gleichmäßig statt im Muster -> noch einmal; im Muster -> weiter
+  await startMusik('musik-rhythmus', 3, 2);
+  await p.waitForSelector('.rhy-wrap:not(.wait)', { timeout: 20000 });
+  const r = await S(() => ({ gaps: window.__t.gaps, beat: window.__t.beat }));
+  before = await tn();
+  await clickSel('.drum'); for (const g of r.gaps) { await sleep(450); await clickSel('.drum'); }
+  await sleep(300);
+  ok(await S(() => !!document.querySelector('.drum.tried')), 'Trommel-Echo: gleichmäßig getrommelt statt ta ti-ti – zählt nicht');
+  await p.waitForSelector('.rhy-wrap.wait', { timeout: 8000 });
+  await p.waitForSelector('.rhy-wrap:not(.wait)', { timeout: 20000 });
+  await clickSel('.drum'); for (const g of r.gaps) { await sleep(g * r.beat * 1000 - 30); await clickSel('.drum'); }
+  await p.waitForFunction(b => window.__tn !== b, before, { timeout: 15000 }).then(() => ok(true, '… im Muster getrommelt (eigenes Tempo): weiter'), () => ok(false, '… im Muster getrommelt (eigenes Tempo): weiter'));
+
+  // 10. Gartenkonzert: gleichmäßig tippen -> Fips tanzt im Takt
+  await startMusik('musik-konzert', 0, 0);
+  await p.waitForFunction(() => !document.querySelector('.task-area.listening'), null, { timeout: 8000 });
+  for (let k = 0; k < 6; k++) { await clickSel(k % 2 ? '.instr.f1' : '.instr.stump'); await sleep(450); }
+  ok(await S(() => document.querySelector('.fips').classList.contains('dancing')), 'Gartenkonzert: im Takt getippt – Fips tanzt mit');
+  ok(await S(() => document.querySelectorAll('.float-note').length > 0), '… und Noten fliegen auf');
+
+  // 11. Schnecke oder Hase: Antworten erst nach der Melodie; falsch -> noch einmal hören; richtig -> weiter
+  await startMusik('musik-tempo', 1, 0);
+  await p.waitForFunction(() => document.querySelector('.listen-wrap.playing'), null, { timeout: 25000 });
+  ok(await S(() => document.querySelector('.task-area').classList.contains('listening')), 'Schnecke oder Hase: während die Melodie spielt, ist nichts antippbar');
+  await p.waitForFunction(() => !document.querySelector('.task-area.listening') && !document.querySelector('.task.asking'), null, { timeout: 30000 });
+  const ans = await S(() => window.__t.answer);
+  before = await tn();
+  await clickSel(`.choice[data-a="${ans === 'hase' ? 'schnecke' : 'hase'}"]`);
+  await sleep(200);
+  ok(await S(() => !!document.querySelector('.choice.tried')), '… falsches Tier: sanfter Hinweis');
+  await p.waitForFunction(() => document.querySelector('.listen-wrap.playing'), null, { timeout: 8000 }).then(() => ok(true, '… und die Melodie kommt noch einmal'), () => ok(false, '… und die Melodie kommt noch einmal'));
+  await p.waitForFunction(() => !document.querySelector('.task-area.listening'), null, { timeout: 15000 });
+  await clickSel(`.choice[data-a="${ans}"]`);
+  await p.waitForFunction(b => window.__tn !== b, before, { timeout: 15000 }).then(() => ok(true, '… richtiges Tier: weiter'), () => ok(false, '… richtiges Tier: weiter'));
 
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'alle Prüfungen bestanden');

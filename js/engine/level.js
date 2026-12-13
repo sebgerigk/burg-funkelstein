@@ -18,7 +18,7 @@ const START_BY_AGE = { 3: 0, 4: 1, 5: 2 };
 const UNLOCK = {
   'schreib-buchstaben': ['schreib-formen', 'schreib-wellen'],
   'zahl-ziffer': ['zahl-zaehlen'], 'zahl-treppe': ['zahl-zaehlen'],
-  'musik-reime': ['musik-silben'], 'musik-anlaut': ['musik-silben'],
+  'musik-reime': ['musik-silben'], 'schreib-anlaut': ['musik-silben'],
 };
 
 const band = () => BANDS[settings().stufe] || BANDS.auto;

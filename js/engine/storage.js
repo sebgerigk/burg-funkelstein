@@ -67,9 +67,20 @@ const defaults = () => ({
   playtime: { date: '', sec: 0, bonus: 0 }, history: {},
 });
 
+// Stationen, die umgezogen sind: Spielstand mitnehmen (alte id -> neue id).
+const MOVED = { 'musik-anlaut': 'schreib-anlaut' };
+function migrate(st) {
+  for (const [from, to] of Object.entries(MOVED)) {
+    for (const map of [st.played, st.step, st.recent, st.practice, st.today && st.today.rounds]) {
+      if (map && from in map) { if (!(to in map)) map[to] = map[from]; delete map[from]; }
+    }
+  }
+  return st;
+}
+
 function load() {
   try {
-    return Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY)) || {});
+    return migrate(Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY)) || {}));
   } catch {
     return defaults();
   }
@@ -100,7 +111,7 @@ export async function initStorage() {
   try {
     const fromDb = await Promise.race([dbGet('state'), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 2500))]);
     idbOk = true;
-    if (fromDb && (fromDb.rev || 0) > (state.rev || 0)) state = Object.assign(defaults(), fromDb);
+    if (fromDb && (fromDb.rev || 0) > (state.rev || 0)) state = migrate(Object.assign(defaults(), fromDb));
   } catch {
     idbOk = false;
   }

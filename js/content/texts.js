@@ -206,9 +206,25 @@ export const T = {
   raum_done: (thing, where) => `${cap(DER[THINGS[thing].g])} ${THINGS[thing].one} liegt ${WHERE_DAT[where]}!`,
 
   // Musikgarten
-  silben: 'Sprich das Wort und trommel bei jedem Teil!',
+  konzert: 'Mach Musik! Tipp alles an!',
+  konzert_tanz: 'Ich tanze mit!',
+  tempo: 'Schnecke oder Hase?',
+  tempo_schnecke: 'Die Schnecke ist langsam.',
+  tempo_hase: 'Der Hase ist schnell.',
+  tempo_done: { schnecke: 'Langsam, wie die Schnecke!', hase: 'Schnell, wie der Hase!' },
+  hoch: 'Vogel oder Frosch?',
+  hoch_vogel: 'Der Vogel singt hoch.',
+  hoch_frosch: 'Der Frosch singt tief.',
+  hoch_done: { vogel: 'Hoch, wie der Vogel!', frosch: 'Tief, wie der Frosch!' },
+  rauf: 'Rauf oder runter?',
+  rauf_rauf: 'So klingt es, wenn es rauf geht.',
+  rauf_runter: 'Und so geht es runter.',
+  rauf_done: { rauf: 'Es ging rauf!', runter: 'Es ging runter!' },
+  rhythmus: 'Hör zu! Dann trommelst du nach.',
+  silben_mit: 'Trommel mit!',
+  silben_zusammen: 'Noch mal zusammen!',
+  silben_name: 'Dein Name!',
   silben_vor: 'Hör zu!',
-  silben_nochmal: 'Hör noch mal zu und trommel mit!',
   // Ein Wort in Silben: „Po – ny!" (die Clips haben kleine Pausen zwischen den Silben)
   silben_wort: id => `${WORDS[id].syl.join(' – ')}!`,
   getrommelt: n => ['', 'Einmal getrommelt!', 'Zweimal getrommelt!', 'Dreimal getrommelt!', 'Viermal getrommelt!'][n],
@@ -221,6 +237,37 @@ export const T = {
   echo_du: 'Jetzt du!',
   echo_nochmal: 'Hör noch mal zu.',
   echo_zusammen: 'Komm, wir spielen es zusammen!',
+};
+
+/**
+ * Reim-Verse: Fips spricht einen kleinen Vers, das letzte Wort fehlt – es reimt sich auf das Bild oben.
+ * Schlüssel = das Bild oben (es kommt im Vers vor), das fehlende Wort ist sein Reimpartner (RHYMES).
+ */
+export const VERSES = {
+  haus: 'In dem Haus wohnt eine kleine …',
+  maus: 'Eine kleine graue Maus wohnt in einem …',
+  rose: 'Im Garten blüht die Rose. Rot ist meine …',
+  hose: 'Ich hab eine grüne Hose. Ich pflück dir eine …',
+  tanne: 'Unter der großen Tanne steht eine volle …',
+  kanne: 'Ich gieße mit der Kanne die kleine …',
+  tisch: 'Auf dem Tisch im Glas schwimmt ein …',
+  fisch: 'Mein Fisch im Glas steht auf dem …',
+  turm: 'Oben auf dem hohen Turm sitzt ein …',
+  wurm: 'Der kleine grüne Wurm klettert auf den …',
+  hund: 'Ich kraule meinen Hund. Ich lache mit dem …',
+  mund: 'Wau, wau, ruft mein Mund. Ich bin ein kleiner …',
+  hase: 'Der kleine weiße Hase hat eine rosa …',
+  nase: 'Wer schnuppert mit der Nase? Das ist der …',
+  wal: 'Im Meer schwimmt ein Wal. Er trägt einen …',
+  schal: 'Mit Mütze und mit Schal schwimmt ein …',
+  sonne: 'Warm scheint die Sonne auf die alte …',
+  tonne: 'Ich sitz auf der Tonne in der …',
+  igel: 'Der kleine runde Igel schaut in den …',
+  spiegel: 'Schau mal in den Spiegel! Da ist ein …',
+  katze: 'Die kleine graue Katze leckt sich die …',
+  tatze: 'Weich ist die Tatze von der kleinen …',
+  krone: 'Der König mit der Krone isst eine …',
+  bohne: 'Die kleine grüne Bohne trägt eine …',
 };
 
 /** Fips erzählt die Bildfolge nach dem Ordnen: zuerst – dann – zum Schluss. */
@@ -283,6 +330,7 @@ export function allTexts(extra = []) {
   add(Object.values(T).filter(v => typeof v !== 'function'));
   add(NUM.slice(1));
   add(Object.values(SEQ_TEXT));
+  add(Object.values(VERSES));
   const things = Object.keys(THINGS);
   for (let n = 1; n <= 20; n++) add(T.genau(n));
   for (let n = 1; n <= 10; n++) for (const thing of things) { add(T.einpacken(n, thing)); add(T.eingepackt(n, thing)); }

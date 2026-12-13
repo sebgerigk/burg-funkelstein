@@ -6,8 +6,9 @@ Grundlage: der erste Vorschlag (`docs/qa/round3/proposal.md`) und die drei Beric
 
 Der Schreibturm heißt jetzt **Buchstabenturm**. Das Kind malt nicht mehr, es lernt Buchstaben kennen:
 wie sie aussehen, wie sie klingen, welche Wörter mit ihnen anfangen – und am Ende legt es seinen eigenen Namen.
-Alles ist Antippen oder Ziehen. Der Musikgarten bleibt der Ort zum **Hören** (Silben, Reime, „Wie fängt es an?");
-der Buchstabenturm verbindet die Laute mit **Buchstaben**.
+Alles ist Antippen oder Ziehen. Der Musikgarten bleibt der Ort zum **Hören** (Silben, Reime, Rhythmus, hoch und tief);
+der Buchstabenturm verbindet die Laute mit **Buchstaben**. „Wie fängt es an?" ist schon hierher umgezogen
+(`schreib-anlaut`, 13.12.2026).
 
 ---
 
@@ -125,7 +126,7 @@ Sie öffnen sich nach dem Lernstand, nicht nach der Reihenfolge.
 | `schreib-freunde` | **Buchstaben-Freunde** | immer (Klein: dein Buchstabe) |
 | `schreib-jagd` | **Buchstaben-Jagd** | 3 Buchstaben kennengelernt (Klein: 1) |
 | `schreib-meinname` | **Mein Name** | Name eingetragen |
-| `schreib-anfang` | **Erster Buchstabe** | Groß, 4 Buchstaben kennengelernt, „Wie fängt es an?" im Musikgarten geschafft |
+| `schreib-anfang` | **Erster Buchstabe** | Groß, 4 Buchstaben kennengelernt, „Wie fängt es an?" (`schreib-anlaut`) geschafft |
 | `schreib-woerter` | **Erste Wörter** | Stufe 4, 6 sichere Buchstaben mit Vokal |
 
 ### 6.1 Buchstaben-Freunde

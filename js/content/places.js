@@ -17,6 +17,8 @@ export const PLACES = {
       { id: 'schreib-buchstaben', title: 'Buchstaben', game: 'spuren', opts: { kind: 'buchstaben' }, minStep: 2 },
       // Nur zu sehen, wenn die Eltern den Namen eingetragen haben
       { id: 'schreib-name', title: 'Mein Name', game: 'spuren', opts: { kind: 'name' }, needsName: true },
+      // Anfangslaute hören (ab „Groß"): gehört zu den Buchstaben, deshalb hier und nicht mehr im Musikgarten
+      { id: 'schreib-anlaut', title: 'Wie fängt es an?', game: 'musik', opts: { kind: 'anlaut' }, minStep: 2 },
     ],
   },
   zahl: {
@@ -43,11 +45,15 @@ export const PLACES = {
     welcome: 'Willkommen im Musikgarten! Tipp auf ein Bild.',
     built: true,
     stations: [
-      { id: 'musik-silben', title: 'Silben trommeln', game: 'musik', opts: { kind: 'silben' } },
-      // Reime und Anfangslaute hören Kinder meist erst mit vier bis fünf Jahren heraus: erst ab „Groß"
-      { id: 'musik-reime', title: 'Reime', game: 'musik', opts: { kind: 'reime' }, minStep: 2 },
-      { id: 'musik-anlaut', title: 'Wie fängt es an?', game: 'musik', opts: { kind: 'anlaut' }, minStep: 2 },
+      // Hören und mitspielen: Jedes Antippen klingt, Fips spielt mit. Zuerst frei spielen, dann hören, dann nachspielen.
+      { id: 'musik-konzert', title: 'Gartenkonzert', game: 'musik', opts: { kind: 'konzert' }, free: true },
+      { id: 'musik-tempo', title: 'Schnecke oder Hase?', game: 'musik', opts: { kind: 'tempo' }, minChoices: 2 },
+      { id: 'musik-hoch', title: 'Vogel oder Frosch?', game: 'musik', opts: { kind: 'hoch' }, minChoices: 2 },
+      { id: 'musik-rhythmus', title: 'Trommel-Echo', game: 'musik', opts: { kind: 'rhythmus' } },
       { id: 'musik-echo', title: 'Glocken-Echo', game: 'musik', opts: { kind: 'echo' } },
+      { id: 'musik-silben', title: 'Wörter trommeln', game: 'musik', opts: { kind: 'silben' } },
+      // Reime hören Kinder meist erst mit vier bis fünf Jahren heraus: erst ab „Groß"
+      { id: 'musik-reime', title: 'Reim-Verse', game: 'musik', opts: { kind: 'reime' }, minStep: 2 },
     ],
   },
   wald: {

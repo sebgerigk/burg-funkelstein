@@ -136,3 +136,50 @@ export const SOUNDS = {
 /** Laute, die Kinder leicht verwechseln – nie zusammen in einer Aufgabe. */
 export const SOUND_CONFUSE = [['f', 'w'], ['m', 'n'], ['t', 'd'], ['b', 'p'], ['g', 'k'], ['s', 'sch']];
 export const soundOf = id => Object.keys(SOUNDS).find(k => SOUNDS[k].includes(id));
+
+/**
+ * Silben eines Vornamens (zum Trommeln): „Lena" -> Le|na, „Maximilian" -> Ma|xi|mi|li|an, „Paul" -> Paul.
+ * Faustregel wie beim Klatschen: jeder Vokal-Klang ist eine Silbe (ei, ai, au, eu, äu, ie, aa, ee, oo, ou zählen als einer;
+ * „ia", „ea", „io", „ue" sind zwei: Mi|a, Le|a, Mi|o, Sa|mu|el). Zwischen zwei Vokal-Klängen geht ein Mitlaut zur
+ * nächsten Silbe, bei mehreren bleibt der erste (Han|na, Char|lot|te); ch, sch, ck, ph, th bleiben zusammen.
+ */
+export function nameSyllables(name) {
+  // Doppelnamen (Anna-Lena): jeder Teil für sich
+  const words = String(name).trim().split(/[\s-]+/).filter(Boolean);
+  if (words.length > 1) return words.flatMap(nameSyllables);
+  const w = words[0] || '';
+  if (!w) return [];
+  const low = w.toLowerCase();
+  const isV = c => 'aeiouyäöü'.includes(c);
+  const ONE = ['ei', 'ai', 'au', 'eu', 'äu', 'ie', 'aa', 'ee', 'oo', 'ou', 'ey', 'ay'];
+  // Vokal-Klänge finden: [Anfang, Ende)
+  const nuclei = [];
+  for (let i = 0; i < low.length;) {
+    if (!isV(low[i])) { i++; continue; }
+    const two = low.slice(i, i + 2);
+    const len = ONE.includes(two) ? 2 : 1;
+    nuclei.push([i, i + len]);
+    i += len;
+  }
+  if (nuclei.length <= 1) return [w];
+  const UNITS = ['sch', 'ch', 'ck', 'ph', 'th'];
+  const cuts = [];
+  for (let k = 0; k < nuclei.length - 1; k++) {
+    const from = nuclei[k][1], to = nuclei[k + 1][0];
+    const cons = low.slice(from, to);
+    // Mitlaute in Einheiten zerlegen (sch, ch … zusammen)
+    const units = [];
+    for (let i = 0; i < cons.length;) {
+      const u = UNITS.find(x => cons.startsWith(x, i)) || cons[i];
+      units.push(u);
+      i += u.length;
+    }
+    const keep = units.length <= 1 ? 0 : units[0].length;
+    cuts.push(from + keep);
+  }
+  const out = [];
+  let start = 0;
+  for (const c of cuts) { out.push(w.slice(start, c)); start = c; }
+  out.push(w.slice(start));
+  return out.filter(Boolean);
+}

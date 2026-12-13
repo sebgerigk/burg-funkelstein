@@ -353,7 +353,8 @@ register('round', (el, { place, idx }) => {
     if (window.__test) { window.__t = t; window.__tn = (window.__tn || 0) + 1; }   // nur für die automatischen Durchspiel-Tests
     task = { prompt: game.prompt(t), wrongs: 0, helped: false, idleHelp: false, demoed: false, answer: null, demo: null, teach: null, over: false, showing: false };
     idleStage = 0;
-    const ready = listen(fips.say(task.prompt));
+    // Manche Stationen sagen die Aufgabe nur einmal (Gartenkonzert: danach zählt die Musik, nicht Fips).
+    const ready = listen(game.quiet && game.quiet(t) ? Promise.resolve() : fips.say(task.prompt));
     game.mount(wrap, t, makeApi(ready));
     // Beim ersten Besuch macht die Hand einmal vor, wie es geht.
     if (firstVisit && i === 0) {

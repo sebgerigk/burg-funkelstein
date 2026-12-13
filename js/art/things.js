@@ -1,6 +1,7 @@
 // Dinge: zum Zählen (Edelstein, Apfel, Hufeisen, Krone), Würfel, Truhe, Korb, Pony,
 // und die Bilder der Stationen.
 import { INK } from '../engine/util.js';
+import { gardenG } from './garden.js';
 
 export const GEM_COLORS = ['#ff6b8b', '#4aa3ff', '#5cc96b', '#ffd23f', '#b98cff'];
 
@@ -193,6 +194,15 @@ export function stationIcon(id) {
     case 'musik-reime': return box(`<path d="M20 58 L42 36 L64 58 V90 H20Z" fill="#ff9f43"/><rect x="34" y="68" width="14" height="22" fill="#fff4dc"/>
       <circle cx="88" cy="82" r="18" fill="#c8d2de"/><circle cx="76" cy="64" r="8" fill="#c8d2de"/><circle cx="100" cy="64" r="8" fill="#c8d2de"/><circle cx="88" cy="84" r="2.5" fill="${INK}" stroke="none"/>
       <path d="M70 24 Q60 10 50 24" fill="none" stroke="#9067e0" stroke-width="5"/><path d="M48 18 L50 26 L58 22" fill="none" stroke="#9067e0" stroke-width="4"/>`);
+    case 'musik-konzert': return box(`<path d="M30 112 V64" stroke="#49a845" stroke-width="5"/><path d="M14 64 Q12 38 30 34 Q48 38 46 64 L50 70 Q40 68 36 72 Q30 66 24 72 Q20 68 10 70Z" fill="#e8504f"/>
+      <path d="M74 112 V56" stroke="#49a845" stroke-width="5"/><path d="M58 56 Q56 30 74 26 Q92 30 90 56 L94 62 Q84 60 80 64 Q74 58 68 64 Q64 60 54 62Z" fill="#4aa3ff"/>
+      <ellipse cx="96" cy="26" rx="9" ry="7" fill="#ffd23f" transform="rotate(-20 96 26)"/><path d="M104 24 V2 Q112 6 114 14" fill="none"/>`);
+    case 'musik-tempo': return box(`${gardenG('schnecke', 34, 78, .52)}${gardenG('hase', 82, 42, .56)}`);
+    case 'musik-hoch': return box(`${gardenG('vogel', 82, 30, .5)}${gardenG('frosch', 36, 82, .54)}`);
+    case 'musik-rhythmus': return box(`<path d="M14 58 V96 Q14 106 26 106 H94 Q106 106 106 96 V58Z" fill="#a8693a"/><ellipse cx="60" cy="58" rx="46" ry="15" fill="#f2d3a2"/>
+      <ellipse cx="60" cy="58" rx="28" ry="8" fill="none" stroke="#c98a4b" stroke-width="3"/>
+      ${[[18, '#ffd23f'], [40, '#ffd23f'], [52, '#ffd23f'], [76, '#ffd23f'], [100, '#ffd23f']].map(([x, c]) => `<circle cx="${x}" cy="18" r="7" fill="${c}"/>`).join('')}`);
+    case 'schreib-anlaut':
     case 'musik-anlaut': return box(`<path d="M44 26 Q16 26 16 58 Q16 80 30 88 Q34 104 50 102 Q62 100 60 86 Q74 76 74 56 Q74 26 44 26Z" fill="#ffd3a8"/><path d="M34 52 Q34 40 46 40 Q58 40 56 54 Q54 62 46 64" fill="none" stroke-width="4"/>
       <path d="M84 40 Q96 58 84 76 M94 30 Q114 58 94 86" fill="none" stroke="#9067e0" stroke-width="5"/>`);
     case 'musik-echo': return box(`${[[30, '#e8504f'], [60, '#ffd23f'], [90, '#4aa3ff']].map(([x, c], k) => `<path d="M${x - 14} ${78 - k * 6} Q${x - 14} ${44 - k * 6} ${x} ${40 - k * 6} Q${x + 14} ${44 - k * 6} ${x + 14} ${78 - k * 6}Z" fill="${c}"/><circle cx="${x}" cy="${84 - k * 6}" r="5" fill="#fff4dc"/><path d="M${x} ${40 - k * 6} V${32 - k * 6}"/>`).join('')}`);

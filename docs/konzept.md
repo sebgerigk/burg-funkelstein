@@ -633,9 +633,40 @@ sehen ist, kann man nicht zu früh antippen. Die Szene (Truhen, Schattenplätze,
   Antworten bleiben dabei antippbar. Bei „Reime" und „Wie fängt es an?" hört Fips auf, die Bilder zu nennen,
   sobald das Kind tippt.
 - Liegt ein Finger beim Erscheinen schon auf einem Ding zum Ziehen, hat das Kind es sofort in der Hand.
-- Noch gesperrt, aber sichtbar: Fips' Vorspiel bei Glocken-Echo und Silben-Trommel (5–6 s) – das gehört zum
-  neuen Musikgarten-Entwurf.
+- Noch gesperrt, aber sichtbar: Fips' Vorspiel bei Glocken-Echo und Trommel-Echo – dabei sind Glocken und
+  Baumstumpf jetzt blass und werden kräftig, wenn das Kind dran ist (§22).
 
 `node tools/check.mjs` prüft, dass die Liste in `util.js` und die in `app.css` gleich sind; `tools/mechanics.cjs`
 prüft, dass Antworten während der Ansage verborgen und danach da sind und dass Antippen während der Wiederholung
 zählt.
+
+## 22. Musikgarten neu: hören und mitspielen (13.12.2026)
+
+Rückmeldung: Der Musikgarten funktioniert als Ganzes nicht. Befund: Drei von vier Stationen waren Sprachübungen
+(Silben, Reime, Anfangslaute) mit einer Trommel als Dekoration; meist wartete das Kind, während Fips Bilder nannte und
+vorspielte; für Dreijährige gab es nur zwei Stationen; bei „Silben trommeln" wusste das Kind nie, wann es gezählt hat.
+
+Neu: Jedes Antippen klingt, Fips spielt mit, Ansagen sind kurz. Alle Klänge erzeugt die App selbst (`js/engine/audio.js`:
+`playNotes` – immer derselbe weiche Klang, hoch wie tief, damit das Kind die Tonhöhe hört und nicht den Klang).
+
+| Station | id | Was passiert |
+|---|---|---|
+| **Gartenkonzert** (alle) | `musik-konzert` | Frei spielen: Baumstumpf, vier Glockenblumen, Frosch, Vogel. Noten fliegen auf, Fips wippt bei jedem Ton; tippt das Kind gleichmäßig, tanzt er in seinem Takt („Ich tanze mit!"). Kein Richtig oder Falsch; ein Fähnchen nach etwa 8 s Musik (Pausen über 1,5 s zählen nicht). Fips sagt die Aufgabe nur einmal. |
+| **Schnecke oder Hase?** | `musik-tempo` | Eine Melodie langsam oder schnell (Stufe 1: 0,8 s gegen 0,2 s je Ton, Stufe 4: 0,56 s gegen 0,29 s). Jede Runde beginnt mit der Vorstellung: „Die Schnecke ist langsam." – so klingt es. |
+| **Vogel oder Frosch?** | `musik-hoch` | Hoch oder tief (Stufe 1: drei Oktaven auseinander, Stufe 3: gut eineinhalb). Stufe 4: „Rauf oder runter?" – Tonleiter aufwärts oder abwärts, Karten mit Tönen wie Treppenstufen. |
+| **Trommel-Echo** | `musik-rhythmus` | Fips trommelt, das Kind trommelt nach. Punkte zeigen den Rhythmus (wie Noten). Bewertet wird das Muster, nicht Tempo oder Genauigkeit: Stufe 1 nur die Zahl der Schläge, dann gleichmäßig, lang–kurz, ta ti-ti. Fertig ist es, sobald alle Punkte voll sind – kein Warten. |
+| **Glocken-Echo** | `musik-echo` | wie bisher; während Fips vorspielt, sind die Glocken blass. |
+| **Wörter trommeln** | `musik-silben` | Ersetzt „Silben trommeln": erst trommelt das Kind mit Fips zusammen (das zählt nicht, klingt aber), dann allein. Klein sieht leere Bögen und ist fertig, sobald alle voll sind; Groß trommelt ohne Bögen (nach 1,6 s Pause wird nachgezählt). Als Erstes der eigene Name, wenn die Eltern ihn eingetragen haben (Silben nach Faustregel, `nameSyllables` in `words.js`; den Namen spricht das Gerät, weil es dafür keinen Clip gibt). |
+| **Reim-Verse** (Groß) | `musik-reime` | Ersetzt „Reime": ein kleiner Vers, das letzte Wort fehlt („In dem Haus wohnt eine kleine …"). 24 Verse (`VERSES` in `texts.js`), je höchstens acht Wörter pro Satz. |
+
+„Wie fängt es an?" ist in den Schreibturm umgezogen (`schreib-anlaut`, wird Teil des Buchstabenturms); der Spielstand
+zieht mit (`MOVED` in `storage.js`). Die ids von Glocken-Echo, Wörter trommeln und Reim-Verse sind geblieben – der
+Spielstand bleibt erhalten.
+
+Geprüft: `node tools/check.mjs` (u. a. elf Fälle für die Bewertung des Trommel-Echos), `tools/audit.mjs` (Gartenkonzert
+als freies Spielen ausgenommen), `tools/mechanics.cjs` (13 neue Prüfungen: mittrommeln zählt nicht, zu wenig getrommelt →
+noch mal zusammen, Muster statt Gleichmaß, Fips tanzt, Melodie kommt nach einem Fehler noch einmal),
+`tools/playthrough.cjs` (alle Stationen, auch mit Berührungen).
+
+Vor dem Veröffentlichen: 45 neue Sätze brauchen Sprach-Clips (`python3 tools/gen-audio.py` auf dem Mac).
+

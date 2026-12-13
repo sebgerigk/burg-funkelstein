@@ -35,6 +35,25 @@ for (const f of [...walk(join(ROOT, 'js')), join(ROOT, 'css/app.css')]) {
   const set = s => (s ? s[1].split(',').map(x => x.trim()).sort().join(',') : '');
   if (!util || !css || set(util) !== set(css)) fail('ASK_HIDDEN (js/engine/util.js) und .task.asking (css/app.css) nennen nicht dieselben Dinge.');
 }
+// Trommel-Echo: Das Muster zählt, nicht Tempo und Genauigkeit (js/games/musik.js, rhythmOk).
+{
+  const { rhythmOk } = await import('../js/games/musik.js');
+  const cases = [
+    [[1, 1], [400, 900], 0, true, 'Stufe 1: nur die Zahl der Schläge'],
+    [[1, 1], [400, 900], 1, false, 'gleichmäßig verlangt, sehr ungleich getrommelt'],
+    [[1, 1, 1], [700, 640, 760], 1, true, 'gleichmäßig, etwas wackelig'],
+    [[2, 1], [1300, 600], 1, true, 'lang – kurz'],
+    [[2, 1], [650, 700], 1, false, 'lang – kurz verlangt, gleich getrommelt'],
+    [[1, 0.5, 0.5], [620, 330, 290], 2, true, 'ta ti-ti'],
+    [[1, 0.5, 0.5], [1200, 610, 640], 2, true, 'ta ti-ti, viel langsamer'],
+    [[1, 0.5, 0.5], [600, 600, 300], 2, false, 'ta ta ti statt ta ti-ti'],
+    [[0.5, 0.5, 1], [420, 380, 520], 2, true, 'ti-ti ta, knapp unterschieden'],
+    [[0.5, 0.5, 1], [450, 470, 480], 2, false, 'ti-ti ta, alles gleich'],
+    [[1, 1, 1], [500, 500], 2, false, 'ein Schlag zu wenig'],
+  ];
+  const bad = cases.filter(([g, got, step, want]) => rhythmOk(g, got, step) !== want);
+  if (bad.length) fail('Trommel-Echo bewertet falsch: ' + bad.map(c => c[4]).join(' | '));
+}
 // Sprach-Clips: Fehlt einer, spricht das Gerät mit seiner eigenen Stimme – dann hört das Kind zwei Stimmen.
 // Mit --release (vor jedem Veröffentlichen auf main) ist das ein Fehler, sonst nur ein Hinweis.
 const clips = JSON.parse(readFileSync(join(ROOT, 'assets/audio/index.json'), 'utf8'));

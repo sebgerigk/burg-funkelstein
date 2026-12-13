@@ -36,6 +36,8 @@ for (const pid of PLACE_ORDER) {
     const line = [];
     // „Mein Name": der Inhalt ist der Name des Kindes – fest, nicht zufällig.
     if (st.needsName) { rows.push(`${(pl.name + ': ' + st.title).padEnd(38)} fester Inhalt (Name aus dem Elternbereich)`); continue; }
+    // Freies Spielen (Gartenkonzert): keine Aufgaben, die sich unterscheiden müssten.
+    if (st.free) { rows.push(`${(pl.name + ': ' + st.title).padEnd(38)} freies Spielen`); continue; }
     for (let step = 0; step < 4; step++) {
       // Stationen erst ab „Groß": die Stufen davor gibt es nicht.
       if (step < (st.minStep || 0)) { line.push(`S${step + 1}: –`); continue; }

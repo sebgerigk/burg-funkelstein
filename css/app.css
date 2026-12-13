@@ -697,6 +697,61 @@ svg { display: block; }
 .echo-dots { display: flex; gap: 1.6vmin; }
 .echo-dots i { width: 3vmin; height: 3vmin; border-radius: 50%; background: rgba(61, 43, 74, .2); border: .3vmin solid rgba(61, 43, 74, .4); }
 .echo-dots i.on { background: var(--gold); }
+/* Jetzt spielt Fips: Glocken und Trommel sind blass. Ist das Kind dran, werden sie wieder kräftig. */
+.bells, .rhy-wrap .drum { transition: opacity .25s, filter .25s; }
+.bells.wait, .rhy-wrap.wait .drum { opacity: .5; filter: saturate(.5); }
+.bell.glow svg, .rhy-dots i.glow { filter: drop-shadow(0 0 1.4vmin #ffd23f); }
+
+/* Gartenkonzert: Frosch, vier Glockenblumen, Vogel, Baumstumpf. Fips wippt und tanzt mit. */
+.konzert { position: relative; display: grid; grid-template-columns: auto auto auto; grid-template-rows: auto auto; align-items: end; justify-items: center; column-gap: 3vmin; row-gap: 1vmin; margin-left: 12vmin; }
+.konzert .flowers { display: flex; align-items: end; gap: 1.6vmin; }
+.konzert .flower { width: 12vmin; }
+.konzert .flower.f1, .konzert .flower.f3 { width: 13.5vmin; }
+.konzert .flower svg { width: 100%; height: auto; }
+.konzert .flower .blossom { transform-origin: 50% 14%; transform-box: view-box; }
+.konzert .flower.play .blossom { animation: wobble .55s ease; }
+.konzert .frog, .konzert .bird { width: 17vmin; }
+.konzert .bird { align-self: start; margin-top: -4vmin; }
+.konzert .frog svg, .konzert .bird svg { width: 100%; height: auto; }
+.konzert .frog.play svg { animation: drumHit .3s; }
+.konzert .bird.play svg { animation: hop .35s ease; }
+.konzert .stump { grid-column: 2; width: 26vmin; }
+.konzert .stump svg { width: 100%; height: auto; }
+.konzert .stump.play svg { animation: drumHit .25s; }
+.float-note { position: absolute; width: 5vmin; translate: -50% -100%; pointer-events: none; animation: noteUp 1.2s ease-out forwards; }
+.float-note svg { width: 100%; height: auto; }
+@keyframes noteUp { from { opacity: 1; transform: translateY(0) rotate(-8deg); } to { opacity: 0; transform: translateY(-14vmin) rotate(10deg); } }
+.fips.bop .fips-btn { animation: bop .3s ease; }
+.fips.dancing .fips-btn { animation: sway var(--beat, 500ms) ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes bop { 40% { transform: translateY(-1.6vmin) rotate(-3deg); } }
+@keyframes sway { from { transform: rotate(-7deg) translateY(0); } to { transform: rotate(7deg) translateY(-1.2vmin); } }
+
+/* Schnecke oder Hase? Vogel oder Frosch? Die Blume in der Mitte klingt, die Tiere sind die Antworten. */
+.listen-wrap { display: flex; flex-direction: column; align-items: center; gap: 3vmin; }
+.sound-src { width: 16vmin; }
+.sound-src svg { width: 100%; height: auto; }
+.sound-src .blossom { transform-origin: 50% 14%; transform-box: view-box; }
+.sound-src.ring .blossom { animation: wobble .4s ease; }
+.listen-wrap .choices { gap: 8vmin; transition: opacity .25s, filter .25s; }
+.listen-wrap.playing .choices { opacity: .5; filter: saturate(.5); }
+.listen-wrap .pic-card { width: 26vmin; height: 26vmin; }
+.garden-pic { width: 100%; height: 100%; }
+
+/* Trommel-Echo: Punkte zeigen den Rhythmus (wie Noten), darunter der Baumstumpf */
+.rhy-wrap { display: flex; flex-direction: column; align-items: center; gap: 5vmin; }
+.rhy-dots { position: relative; width: min(64vmin, 70vw); height: 6vmin; border-radius: 3vmin; background: rgba(255, 255, 255, .55); }
+.rhy-dots i { position: absolute; top: 50%; width: 4.4vmin; height: 4.4vmin; translate: -50% -50%; border-radius: 50%; background: rgba(61, 43, 74, .18); border: .4vmin solid rgba(61, 43, 74, .45); transition: background .1s; }
+.rhy-dots i.on { background: var(--gold); }
+.rhy-dots i.ok { background: #5cc96b; }
+.stump-drum { width: 30vmin; }
+.stump-drum svg { width: 100%; height: auto; }
+
+/* Wörter trommeln: der eigene Name in Silben */
+.syl-name { display: flex; gap: 2vmin; padding: 2vmin 3.4vmin; font-size: 9vmin; font-weight: 900; color: var(--ink, #3d2b4a); }
+.syl-name span { padding: 0 .6vmin; border-radius: 1.4vmin; transition: background .15s; }
+.syl-name span.on { background: #fff1a8; }
+.syl-arcs .arc.empty { border-color: rgba(61, 43, 74, .25); border-style: dashed; }
+.syl-arcs .arc.pulse { animation: pulse .25s; }
 
 /* Burg: Bilderwand, Nacht, Burgfest */
 .gallery { position: absolute; right: 2.4vmin; top: 13vmin; z-index: 5; display: grid; grid-template-columns: repeat(2, 12vmin); gap: 1.4vmin; }
@@ -757,6 +812,8 @@ svg { display: block; }
   .confetti i { animation: none; top: auto; bottom: calc(var(--y, 50) * 1%); opacity: .9; }
   .shake, .item.shake, .station.shake, .apple.shake, .nudge, .pop-in { animation: none !important; }
   .screen, .task, .task.wake { animation: none; }
+  .fips.bop .fips-btn, .fips.dancing .fips-btn { animation: none; }
+  .float-note { animation-duration: .01s; }
 }
 /* Während eine Aufgabe auf das Kind wartet, steht der Hintergrund still */
 .screen-round .room * { animation-play-state: paused !important; }
