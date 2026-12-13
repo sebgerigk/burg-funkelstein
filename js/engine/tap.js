@@ -26,7 +26,9 @@ const live = new Map();   // pointerId -> Berührung
 let recent = [];          // gerade beendete Berührungen (für „mehrere Finger zugleich")
 let lastTouch = -1e9;
 
-const unitOf = node => (node && node.closest && node.closest(UNIT)) || node;
+// Ein Knopf (Antwortkarte) ist ein Ding, auch wenn Teile darin für sich wie Dinge aussehen (die Fächer auf einer
+// Karte bei „Auf einen Blick"): Springt die Karte gerade auf, rückt das Fach unter dem Finger weg – gemeint ist die Karte.
+const unitOf = node => (node && node.closest && (node.closest('button, .choice') || node.closest(UNIT))) || node;
 const native = node => !!(node && node.closest && node.closest(NATIVE));
 
 /** Liegt node auf einer Fläche zum Ziehen oder Malen (data-gesture, siehe drag.js und pen.js)? */

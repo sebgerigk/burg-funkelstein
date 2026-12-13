@@ -247,6 +247,22 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
   await tap({ x: 466, y: 380 }, 31);
   ok(String(await hits()) === '2,0', 'Genau in die Lücke zwischen zwei Karten – es wird nicht geraten');
 
+  // ---------- Antwortkarte mit Fächern, während sie aufspringt (Auf einen Blick, Zählen) ----------
+  // Das Fach unter dem Finger rückt beim Aufspringen weg – gemeint ist die Karte, nicht das Fach.
+  for (const [dx, dy] of [[20, 12], [-20, -12], [22, 14]]) {
+    await p.evaluate(() => {
+      document.body.innerHTML = '<style>@keyframes grow { from { scale: .4 } to { scale: 1 } } .slot { display: block; width: 44px; height: 44px; background: #ccc; }</style>'
+        + '<div id="c" style="position:fixed;inset:0;background:#fff"><button class="choice card" id="kc" style="position:absolute;left:400px;top:300px;width:200px;height:150px;'
+        + 'display:grid;grid-template-columns:repeat(3,44px);gap:14px;place-content:center;animation:grow .4s linear both">'
+        + '<span class="slot"></span>'.repeat(6) + '</button></div>';
+      window.hitC = 0;
+      document.getElementById('c').addEventListener('click', e => { if (e.target.closest('#kc')) window.hitC++; });
+    });
+    await sleep(40);
+    await tap({ x: 500 + dx, y: 375 + dy }, 21);
+    ok((await p.evaluate(() => window.hitC)) === 1, `Karte mit Fächern antippen, während sie aufspringt (${dx}/${dy}) – zählt`);
+  }
+
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} fehlgeschlagen` : 'alle bestanden');
   await b.close();

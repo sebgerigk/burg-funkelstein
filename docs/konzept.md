@@ -612,10 +612,13 @@ Jetzt entscheidet die App selbst, was ein Antippen ist (`js/engine/tap.js`, für
 - Knapp daneben zählt: bis zu einer halben Fingerbreite (höchstens 28 px) neben einem Ding gilt das Tippen für
   dieses Ding – der Browser hilft so bis etwa 15 px. Liegen zwei Dinge fast gleich nah (Tippen in die Lücke),
   wird nicht geraten.
+- Eine Antwortkarte ist ein Ding, auch wenn Teile darin wie eigene Dinge aussehen (die Fächer auf den Karten bei
+  „Auf einen Blick" und beim Zählen). Sonst ging ein Tippen verloren, wenn die Karte gerade aufsprang und das Fach
+  unter dem Finger wegrückte (gefunden im Durchspiel-Test mit Berührungen, etwa jede dritte Runde).
 - Den Klick, den der Browser vielleicht noch schickt, verwirft die App – nichts zählt doppelt. Maus, Tastatur,
   Eingabefelder und der Elternbereich (Scrollen) bleiben, wie sie waren.
 
-Geprüft mit `node tools/touchsize.cjs` (jetzt 28 Prüfungen, 14 neue zum Antippen; die veröffentlichte Fassung
+Geprüft mit `node tools/touchsize.cjs` (jetzt 31 Prüfungen, 17 neue zum Antippen; die veröffentlichte Fassung
 scheitert an 11 davon, einige als Folge der vorigen) und dem Durchspiel-Test mit Berührungen statt Mausklicks
 (`TOUCH=1 node tools/playthrough.cjs`).
 
