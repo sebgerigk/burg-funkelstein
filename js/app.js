@@ -11,6 +11,7 @@ import './screens/map.js';
 import './screens/place.js';
 import './screens/round.js';
 import './screens/castle.js';
+import './screens/gallery.js';
 import './screens/eltern.js';
 import './screens/pause.js';
 

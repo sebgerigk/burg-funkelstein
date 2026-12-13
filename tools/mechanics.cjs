@@ -238,6 +238,35 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) fails
   await q.waitForSelector('.castle-scene');
   ok(!(await q.$('.stall')) && (await outside()).split(',').length === 2, '… zwei Tiere: noch kein Stall');
 
+  // 14. Galerie: Die Bilder hängen in der Burg, durch das Tor
+  const pic = (shape, date) => ({ shape, color: '#e8504f', strokes: ['M120 120 V224 H280 V120 H120'], date });
+  const t0 = Date.now();
+  await setQ({ owned: { feder: true }, growing: null, herd: [], drawings: [pic('quadrat', t0 - 3000), pic('kreis', t0 - 2000), pic('herz', t0 - 1000)], gallerySeen: t0 - 2500 });
+  await Q(() => window.__go('castle', {}));
+  await q.waitForSelector('.castle-scene');
+  ok(await Q(() => !!document.querySelector('.gallery-door.new .door-sign') && !document.querySelector('.castle-scene .gift[data-id="feder"]')),
+    'Galerie: am Burgtor hängt ein Schild und leuchtet (neue Bilder); die Feder ist nicht mehr an der Burg');
+  await qClick('.gallery-door .door-sign');
+  await q.waitForSelector('.screen-gallery .frame');
+  ok(await Q(() => document.querySelectorAll('.gallery-frames .frame').length === 3 && document.querySelectorAll('.gallery-frames .frame.new').length === 2),
+    '… durch das Tor in die Galerie: drei Bilder, zwei davon neu');
+  ok(await Q(() => !!document.querySelector('.gallery-room .gift[data-id="feder"]')), '… die Feder steckt im Tintenfass');
+  await qClick('.gallery-frames .frame[data-k="0"]');
+  await q.waitForTimeout(300);
+  ok(await Q(() => !document.querySelector('.frame-big').hidden), '… ein Bild antippen: es wird groß');
+  await qClick('.frame-big');
+  await q.waitForTimeout(200);
+  ok(await Q(() => document.querySelector('.frame-big').hidden), '… noch einmal antippen: es hängt wieder');
+  const herdBefore = (await qState()).herd.join();
+  await qClick('.screen-gallery .back');
+  await q.waitForSelector('.screen-castle .castle-scene');
+  ok(await Q(() => !document.querySelector('.gallery-door.new') && !!document.querySelector('.gallery-door')), '… zurück in der Burg: das Schild leuchtet nicht mehr');
+  ok((await qState()).herd.join() === herdBefore, '… und die Tiere haben nicht gewechselt');
+  await setQ({ owned: { feder: true }, growing: null, herd: [], drawings: [] });
+  await Q(() => window.__go('castle', {}));
+  await q.waitForSelector('.castle-scene');
+  ok(await Q(() => !document.querySelector('.gallery-door') && !!document.querySelector('.castle-scene .gift[data-id="feder"]')), '… ohne Bilder: kein Schild, die Feder bleibt an der Burg');
+
   console.log(errs.length ? 'Seitenfehler: ' + errs.join(' | ') : 'keine Seitenfehler');
   console.log(fails ? `${fails} Prüfung(en) fehlgeschlagen` : 'alle Prüfungen bestanden');
   await b.close();

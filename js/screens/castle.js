@@ -30,23 +30,22 @@ export function fitThumbs(root) {
   });
 }
 
-/** Ein gemaltes Bild aus dem Schreibturm. */
-const drawingSvg = d => `<svg viewBox="0 0 400 260" aria-hidden="true">${d.strokes.map(p => `<path d="${p}" fill="none" stroke="${d.color || '#9067e0'}" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
-
-register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound = false } = {}) => {
+// stay: zurück aus der Galerie – die Tiere wechseln nicht, Fips begrüßt nicht noch einmal.
+register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound = false, stay = false } = {}) => {
   const st = getState();
   const count = GIFTS.filter(g => st.owned[g.id]).length;
-  const drawings = (st.drawings || []).slice(-6);
+  // Die gemalten Bilder hängen in der Galerie (durch das Burgtor); am Tor hängt das neueste als kleines Schild.
+  const drawings = st.drawings || [];
+  const latest = drawings[drawings.length - 1] || null;
+  const newPics = drawings.some(d => (d.date || 0) > (st.gallerySeen || 0));
   // Die Tiere wechseln sich ab: bei jedem Besuch kommt eins aus dem Stall, dafür geht ein anderes hinein
   // (nicht, wenn gerade ein Tier neu dazugekommen ist – das soll man sehen).
   let herd = herdOf(st.owned, st.growing, st.herd);
-  if (!(highlight && isAnimal(highlight))) herd = rotateHerd(herd);
+  if (!stay && !(highlight && isAnimal(highlight))) herd = rotateHerd(herd);
   setHerd(herd);
-  el.innerHTML = `<div class="castle-view">${castleScene({ owned: st.owned, gems: st.gems, figure: st.figure, highlight, order: GIFTS.map(g => g.id), growing: st.growing, herd })}</div>
-    <header class="hud"><button class="round-btn back" aria-label="Zurück">${ICON.back}</button><div class="plank">Deine Burg</div><span></span></header>
-    ${drawings.length ? `<button class="gallery-btn" aria-label="Deine Bilder">${drawingSvg(drawings[drawings.length - 1])}</button>
-      <div class="gallery-wall" hidden><div class="wall">${drawings.map(d => `<span class="wall-pic">${drawingSvg(d)}</span>`).join('')}</div></div>` : ''}`;
-  preload([T.castle, T.castle_empty, T.gallery, T.feast, T.feast_danke, T.feast_soon, ...GIFTS.filter(g => st.owned[g.id]).map(giftName)]);
+  el.innerHTML = `<div class="castle-view">${castleScene({ owned: st.owned, gems: st.gems, figure: st.figure, highlight, order: GIFTS.map(g => g.id), growing: st.growing, herd, gallery: latest, galleryNew: newPics })}</div>
+    <header class="hud"><button class="round-btn back" aria-label="Zurück">${ICON.back}</button><div class="plank">Deine Burg</div><span></span></header>`;
+  preload([T.castle, T.castle_empty, T.gallery_new, T.gallery_tor, T.feast, T.feast_danke, T.feast_soon, ...GIFTS.filter(g => st.owned[g.id]).map(giftName)]);
   const fips = createFips({ autoHide: true });
   el.appendChild(fips.el);
   const scene = el.querySelector('.castle-scene');
@@ -77,17 +76,16 @@ register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound =
       el.querySelector('.castle-figure').classList.remove('dance');
       feasting = false;
     })();
-  } else fips.say(count || st.gems ? (feastSoon(count, st.feasts || 0) ? [T.castle, T.feast_soon] : T.castle) : T.castle_empty);
+  } else if (!stay) {
+    const hi = count || st.gems ? (feastSoon(count, st.feasts || 0) ? [T.castle, T.feast_soon] : [T.castle]) : [T.castle_empty];
+    // Neue Bilder seit dem letzten Besuch der Galerie: Fips zeigt den Weg (das Schild am Tor leuchtet).
+    fips.say(newPics ? [...hi, T.gallery_new, T.gallery_tor] : hi);
+  }
 
   el.querySelector('.back').addEventListener('click', () => { sfx('tap'); go(from.name, from.params); });
   // Tageslimit erreicht: das neue Geschenk noch ansehen, nach 20 Sekunden verabschiedet sich Fips.
   let byeTimer = 0;
   if (afterRound && timeIsUp()) byeTimer = setTimeout(() => go('pause'), 20000);
-  // Die Bilderwand: Antippen zeigt alle eigenen Bilder groß, noch einmal Antippen schließt sie.
-  const wall = el.querySelector('.gallery-wall');
-  const galleryBtn = el.querySelector('.gallery-btn');
-  if (galleryBtn) galleryBtn.addEventListener('click', () => { sfx('sparkle'); wall.hidden = false; replay(wall, 'pop'); fips.say(T.gallery); });
-  if (wall) wall.addEventListener('click', () => { sfx('tap'); wall.hidden = true; });
   // Beim Burgfest: Feuerwerk, wohin das Kind tippt
   el.addEventListener('pointerdown', e => {
     if (!feasting) return;
@@ -119,6 +117,7 @@ register('castle', (el, { from = { name: 'map' }, highlight = null, afterRound =
 
   scene.addEventListener('click', e => {
     if (e.target.closest('.stall')) { openStall(); return; }
+    if (e.target.closest('.gallery-door')) { if (!feasting) { sfx('pop'); go('gallery', { from, afterRound }); } return; }
     const g = e.target.closest('.gift');
     if (g) {
       const id = g.dataset.id;

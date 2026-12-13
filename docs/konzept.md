@@ -705,13 +705,22 @@ später.
 - **Schaukel** hängt am Apfelbaum und kommt deshalb erst in die Truhe, wenn der Baum da ist (`needs`).
 - Umhang und Schild trägt die Figur; die Laterne steht am Tor, der Brunnen beim Stall, die Harfe an der Burgmauer
   (vorher halb am Bildrand und hinter Fips).
+- **Galerie** (durch das Burgtor): Die gemalten Bilder hängen nicht mehr als Knopf oben rechts auf der Burg, sondern in
+  einem eigenen Saal (`js/screens/gallery.js`, `js/art/gallery.js`): Steinwand, Fackeln, Wimpel, roter Teppich; bis zu
+  zwölf Bilder in bunten, leicht schiefen Rahmen, das neueste zuerst. Antippen zeigt ein Bild groß („Der Kreis! Das hast du
+  gemalt!"), noch einmal Antippen hängt es zurück. Am Burgtor hängt das neueste Bild als kleines Schild; gibt es seit dem
+  letzten Besuch neue Bilder, leuchtet es, und Fips sagt: „Deine Bilder hängen jetzt in der Burg. Tipp auf das Tor!"
+  (`gallerySeen` im Spielstand). Die Feder vom Schreibturm steckt dort in einem Tintenfass (ohne Bilder bleibt sie an der
+  Burg). Zurück in der Burg wechseln die Tiere nicht und Fips begrüßt nicht noch einmal.
 
 Bestehende Spielstände: Alles, was schon da ist, ist fertig; die Tiere teilen sich beim ersten Besuch auf (die zuletzt
 gewonnenen sind draußen).
 
 Geprüft: `tools/mechanics.cjs` (neu: Truhe → zwei Runden Wachsen → fertig → erst dann wieder Truhe; fünf Tiere: drei
 draußen und ein Stall, Antippen wechselt und bleibt gespeichert; ein wachsendes Tierkind ist zusätzlich draußen; zwei Tiere:
-noch kein Stall), `tools/playthrough.cjs` (wartet am Rundenende auch auf das Wachsen), Bildschirmfotos aller Stufen.
+noch kein Stall; Galerie: Schild am Tor leuchtet bei neuen Bildern, Tor führt hinein, Bild groß und zurück, Feder im
+Tintenfass, ohne Bilder kein Schild), `tools/playthrough.cjs` (wartet am Rundenende auch auf das Wachsen), Bildschirmfotos
+aller Stufen und der Galerie mit 2, 9 und 12 Bildern.
 
-Vor dem Veröffentlichen: 68 neue Sätze brauchen Sprach-Clips (zusammen mit den 45 aus Abschnitt 22: 113;
+Vor dem Veröffentlichen: 71 neue Sätze brauchen Sprach-Clips (zusammen mit den 45 aus Abschnitt 22: 116;
 `python3 tools/gen-audio.py` auf dem Mac).

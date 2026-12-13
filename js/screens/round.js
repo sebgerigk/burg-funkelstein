@@ -285,7 +285,7 @@ register('round', (el, { place, idx }) => {
       progress() { idleStage = 0; if (task && !task.showing) hideHand(); resetIdle(); },
       /** Die Station hat selbst geholfen (Memory zeigt ein Paar, Fips ordnet die Äpfel …). */
       help() { if (task) task.helped = true; },
-      /** Ein selbst gemaltes Bild kommt an die Burgmauer. */
+      /** Ein selbst gemaltes Bild kommt in die Galerie der Burg. */
       keepDrawing(d) { addDrawing({ ...d, date: Date.now() }); },
       /** Die richtige Antwort; teach: was Fips vorher zeigt, damit die Hilfe etwas beibringt. */
       setAnswer(node, { teach } = {}) { if (task) { task.answer = node; if (teach) task.teach = teach; } },

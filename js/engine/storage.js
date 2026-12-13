@@ -51,8 +51,8 @@ const defaults = () => ({
   owned: {}, gems: 0,
   // Das Geschenk, das gerade wächst ({ id, stage } oder null), und die Reihenfolge der Tiere (die ersten drei sind draußen)
   growing: null, herd: [],
-  // Bilder, die das Kind gemalt hat (für die Burgmauer), und erreichte Burgfeste
-  drawings: [], feasts: 0,
+  // Bilder, die das Kind gemalt hat (für die Galerie in der Burg), wann es zuletzt dort war, und erreichte Burgfeste
+  drawings: [], gallerySeen: 0, feasts: 0,
   // Einstellungen aus dem Elternbereich
   settings: {
     stufe: 'auto',            // 'auto' | 'klein' | 'gross'
@@ -197,6 +197,12 @@ export function setPractice(id, on) {
 /** Ein gemaltes Bild für die Burgmauer (höchstens die letzten 12). */
 export function addDrawing(d) {
   state.drawings = [...(state.drawings || []), d].slice(-12);
+  save();
+}
+
+/** Die Galerie wurde angesehen: Bilder bis jetzt sind nicht mehr neu. */
+export function setGallerySeen(t) {
+  state.gallerySeen = t;
   save();
 }
 

@@ -4,6 +4,7 @@ import { INK } from '../engine/util.js';
 import { sky, hills, castle, GRASS3, WATER, WOOD, tuft } from './world.js';
 import { thingG } from './things.js';
 import { figureSvg } from './figure.js';
+import { drawingPaths } from './gallery.js';
 
 const S = 'stroke="#3d2b4a" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
 
@@ -232,8 +233,9 @@ function gemChest(n) {
  * highlight: ein Geschenk, das gerade neu dazugekommen oder gewachsen ist (leuchtet auf).
  * Dinge mit einem Zuhause: Blumen, Kürbis und Pilz wachsen im Beet, Ball und Kissen liegen in Fips' Korb, Tiere wohnen im Stall.
  */
-export function castleScene({ owned = {}, gems = 0, figure = 'ritter', highlight = null, order = [], growing = null, herd = [] }) {
-  const ids = order.filter(id => owned[id] && ART[id]);
+export function castleScene({ owned = {}, gems = 0, figure = 'ritter', highlight = null, order = [], growing = null, herd = [], gallery = null, galleryNew = false }) {
+  // Gibt es die Galerie, steckt die Feder dort im Tintenfass (nicht mehr an der Burg).
+  const ids = order.filter(id => owned[id] && ART[id] && !(gallery && id === 'feder'));
   const stage = id => (growing && growing.id === id ? growing.stage : 3);
   const inside = new Set(herd.slice(3));
   const hasStall = herd.length >= 3;
@@ -255,11 +257,21 @@ export function castleScene({ owned = {}, gems = 0, figure = 'ritter', highlight
       <path d="M540 780 q16 -8 32 0 M680 784 q16 -8 32 0 M880 784 q16 -8 32 0 M1030 780 q16 -8 32 0" fill="none" stroke="#fff" stroke-width="4" opacity=".8"/>
       <path d="M758 760 H842 L854 812 H746Z" fill="${WOOD}"/><path d="M754 778 H846 M750 796 H850" stroke="#7a4a28" stroke-width="4"/>
     </g>
+    ${gallery ? galleryDoor(gallery, galleryNew) : ''}
     <g ${S}>${hasStall ? stallSvg() : ''}${ids.some(id => BED[id]) ? bedSvg() : ''}${ids.includes('ball') || ids.includes('kissen') ? basketBack() : ''}</g>
     <g ${S}>${ids.map(gift).join('')}${ids.includes('ball') || ids.includes('kissen') ? basketFront() : ''}${gemChest(gems)}</g>
     <g class="castle-figure"><g transform="translate(${FIGURE_AT.x - 45} ${FIGURE_AT.y - 150}) scale(.75)">${figureSvg(figure).replace('<svg ', '<svg width="120" height="200" ')}</g></g>
   </svg>`;
 }
+
+/**
+ * Das Burgtor führt in die Galerie: Am Tor hängt das neueste Bild als kleines Schild (es leuchtet, wenn es neue Bilder gibt).
+ * Die ganze Torbogen-Fläche ist antippbar.
+ */
+const galleryDoor = (d, isNew) => `<g class="gallery-door${isNew ? ' new' : ''}" ${S}>
+  <path d="M748 760 V679 A52 52 0 0 1 852 679 V760Z" fill="#fff" opacity="0" stroke="none"/>
+  <g class="door-sign"><rect x="766" y="680" width="68" height="50" rx="6" fill="#ffd23f" stroke-width="4"/><rect x="773" y="687" width="54" height="36" fill="#fff" stroke-width="2.5"/>
+    <svg x="775" y="689" width="50" height="32" viewBox="0 0 400 260">${drawingPaths(d, 30)}</svg></g></g>`;
 
 // Für halb angemalte Dinge: nur die untere Hälfte ist bunt.
 const LOWER_HALF = '<clipPath id="lower-half" clipPathUnits="objectBoundingBox"><rect x="-.2" y=".5" width="1.4" height=".8"/></clipPath>';

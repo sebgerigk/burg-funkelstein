@@ -770,10 +770,7 @@ svg { display: block; }
 .syl-arcs .arc.empty { border-color: rgba(61, 43, 74, .25); border-style: dashed; }
 .syl-arcs .arc.pulse { animation: pulse .25s; }
 
-/* Burg: Bilderwand, Nacht, Burgfest */
-.gallery { position: absolute; right: 2.4vmin; top: 13vmin; z-index: 5; display: grid; grid-template-columns: repeat(2, 12vmin); gap: 1.4vmin; }
-.gallery-pic { background: #fff; border: .5vmin solid #8a5530; border-radius: 1vmin; padding: .5vmin; box-shadow: 0 .6vmin 0 rgba(61, 43, 74, .3); }
-.gallery-pic svg { width: 100%; height: auto; }
+/* Burg: Nacht, Burgfest */
 .castle-scene .night-sky { transition: opacity .8s; pointer-events: none; }
 .castle-scene.night .night-sky { opacity: .72; }
 .castle-scene.feast .gift .cloth { animation: flag .18s ease-in-out 14 alternate; }
@@ -791,12 +788,26 @@ svg { display: block; }
 /* Ende der Runde ohne Truhe: das Pony ist am Ziel */
 .goal-pony { width: 34vmin; animation: hop .5s ease 2; }
 .goal-pony svg { width: 100%; height: auto; }
-/* Bilderwand in der Burg: ein großes Bild, antippen zeigt alle */
-.gallery-btn { position: absolute; right: 2.4vmin; top: 13vmin; z-index: 5; width: 19vmin; padding: .8vmin; background: #fff; border: .7vmin solid #8a5530; border-radius: 1.2vmin; box-shadow: 0 .8vmin 0 rgba(61, 43, 74, .35); }
-.gallery-btn svg, .wall-pic svg { width: 100%; height: auto; }
-.gallery-wall { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(61, 43, 74, .45); }
-.wall { display: grid; grid-template-columns: repeat(3, 28vmin); gap: 3vmin; padding: 4vmin; border-radius: 3vmin; background: #e8d2aa; border: .7vmin solid #8a5530; box-shadow: 0 1vmin 0 rgba(61, 43, 74, .4); }
-.wall-pic { background: #fff; border: .6vmin solid #8a5530; border-radius: 1vmin; padding: 1vmin; }
+/* Galerie in der Burg: Das Burgtor führt hinein (am Tor das neueste Bild als Schild) */
+.gallery-door { cursor: pointer; }
+.gallery-door .door-sign { transform-box: fill-box; transform-origin: 50% 50%; }
+.gallery-door.new .door-sign { animation: newGift 1s ease-in-out 4; }
+.gallery-view { position: absolute; inset: 0; }
+.gallery-room { position: absolute; inset: 0; width: 100%; height: 100%; }
+.gallery-frames {
+  position: absolute; left: 50%; top: var(--top, 14vh); transform: translateX(-50%); z-index: 4;
+  display: grid; grid-template-columns: repeat(var(--cols), auto); gap: 4.6vmin 5.6vmin; justify-content: center;
+}
+.gallery-frames .frame { width: calc(70vmin / var(--cols)); max-width: 30vmin; }
+.frame {
+  display: block; box-sizing: border-box; padding: 1vmin; background: #fff; border: 1vmin solid var(--fc, #ffd23f); border-radius: .8vmin;
+  box-shadow: 0 0 0 .5vmin var(--ink), 0 1.2vmin 0 .5vmin rgba(61, 43, 74, .3); rotate: var(--tilt, 0deg);
+  animation: giftIn .5s both; animation-delay: calc(var(--k, 0) * .06s);
+}
+.frame svg { display: block; width: 100%; height: auto; }
+.frame.new { animation: giftIn .5s both, newGift 1s ease-in-out 1s 3; }
+.frame-big { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(61, 43, 74, .45); }
+.frame-big .frame { width: min(76vw, 100vmin); }
 .castle-scene.night .sun { display: none; }
 .castle-figure.dance { animation: gHop .6s ease-in-out infinite; }
 .feast-cake { position: absolute; left: 66%; bottom: 4vmin; width: 18vmin; translate: -50% 0; z-index: 4; animation: pop .5s both; pointer-events: none; }
@@ -831,6 +842,7 @@ svg { display: block; }
   .screen, .task, .task.wake { animation: none; }
   .fips.bop .fips-btn, .fips.dancing .fips-btn { animation: none; }
   .gift.animal { transition: opacity .4s; }
+  .gallery-door.new .door-sign, .frame, .frame.new { animation: none; }
   .gift.animal.inside { transform: none; }
   .stall.open .stall-door, .grow-window.grown .grow-now { animation: none; }
   .float-note { animation-duration: .01s; }

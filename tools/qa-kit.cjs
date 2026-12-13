@@ -72,7 +72,7 @@ const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
     await setState(page, { owned: { pony: true, 'fahne-rot': true, rose: true, krone: true, hund: true, umhang: true }, played: { 'schreib-wege': 2, 'zahl-zaehlen': 1 },
       drawings: [{ shape: 'kreis', color: '#ffd23f', strokes: ['M200 40 A90 90 0 1 0 201 40'] }, { shape: 'haus', color: '#e8504f', strokes: ['M120 120 V224 H280 V120 H120', 'M105 125 L200 40 L295 125'] }] });
     for (const [f, n, p, w] of [['03-karte', 'map', {}, 1500], ['04-ort-schreibturm', 'place', { place: 'schreib' }, 1000], ['05-ort-schatzkammer-klein', 'place', { place: 'zahl' }, 1000],
-      ['07-ort-musikgarten', 'place', { place: 'musik' }, 1000], ['08-ort-zauberwald', 'place', { place: 'wald' }, 1000], ['09-burg-mit-bilderwand', 'castle', {}, 1500],
+      ['07-ort-musikgarten', 'place', { place: 'musik' }, 1000], ['08-ort-zauberwald', 'place', { place: 'wald' }, 1000], ['09-burg-mit-galerie-tor', 'castle', {}, 1500], ['09b-galerie', 'gallery', {}, 1200],
       ['12-elternbereich', 'eltern', {}, 600]]) { await go(page, n, p); await sleep(w); await shot(page, f); }
     await page.evaluate(() => document.querySelector('.eltern-body').scrollTo(0, 760)); await sleep(300); await shot(page, '13-elternbereich-2');
     await page.evaluate(() => document.querySelector('.eltern-body').scrollTo(0, 1600)); await sleep(300); await shot(page, '14-elternbereich-3');
