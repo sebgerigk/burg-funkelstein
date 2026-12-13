@@ -7,6 +7,7 @@ import { register, go } from '../engine/router.js';
 import { getState, recordRound, roundsToday, ownGift, addGem, setPractice, addDrawing, save } from '../engine/storage.js';
 import { stepOf, adapt } from '../engine/level.js';
 import { sfx, preload } from '../engine/audio.js';
+import { gestureAt } from '../engine/tap.js';
 import { h, pick, wait, withTimeout, shake, burst, confetti, replay } from '../engine/util.js';
 import { PLACES } from '../content/places.js';
 import { T, giftText, giftMore, gemMore } from '../content/texts.js';
@@ -118,18 +119,14 @@ register('round', (el, { place, idx }) => {
   // Liegt der Finger noch, wenn Fips fertig ist, beginnt dort das Ziehen oder Malen (früher geschah dann gar nichts).
   // Ziehen und Malen kennzeichnen ihre Fläche mit data-gesture (drag.js, pen.js).
   const held = new Map();   // pointerId -> { target, last }
-  const gestureAt = node => {
-    const g = node.closest && node.closest('[data-gesture]');
-    if (!g || !area.contains(g)) return false;
-    return !g.dataset.gesture || !!node.closest(g.dataset.gesture);
-  };
+  const onGesture = node => { const g = gestureAt(node); return !!g && area.contains(g); };
   area.addEventListener('pointerdown', e => {
     if (!area.classList.contains('listening')) return;
     e.stopPropagation();
     e.preventDefault();
     const n = e.target.closest(NUDGE);
     if (n && area.contains(n)) { sfx('tap'); replay(n, 'nudge'); }
-    if (gestureAt(e.target)) held.set(e.pointerId, { target: e.target, last: e });
+    if (onGesture(e.target)) held.set(e.pointerId, { target: e.target, last: e });
   }, true);
   area.addEventListener('pointermove', e => { const k = held.get(e.pointerId); if (k) k.last = e; }, true);
   ['pointerup', 'pointercancel'].forEach(ev => area.addEventListener(ev, e => held.delete(e.pointerId), true));

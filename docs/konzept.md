@@ -592,3 +592,24 @@ Der Schreibturm wird zum Buchstabenturm: Buchstaben kennenlernen statt Linien un
 und die drei Berichte des Panels: `docs/qa/round3/`, `docs/qa/reports3/`. Die überarbeitete Fassung:
 `docs/buchstabenturm.md`. Die Laute der Buchstaben entstehen mit `tools/laute.py` (Stimme „Petra (Premium)",
 Anhören, eigene Aufnahme, Paare, Blindtest).
+
+## 21. Antippen mit Kinderhänden (13.12.2026)
+
+Rückmeldung: Die App bemerkt die Finger der Kinder oft nicht. Ursache: Fast jedes Antippen in der App (Antworten,
+Dinge zählen, Glocken, Trommel, Karte, Burg) hing am Klick, den der Browser aus einer Berührung macht – und den
+macht er nur, wenn der Finger fast stillhält und nichts anderes auf dem Glas liegt. Kleine Kinder rutschen beim
+Tippen ein paar Millimeter, halten das iPad mit dem Daumen auf dem Bildschirm oder legen die andere Hand ab; dann
+geschah gar nichts.
+
+Jetzt entscheidet die App selbst, was ein Antippen ist (`js/engine/tap.js`, für die ganze App):
+- Der Finger darf beim Tippen etwa 6 mm (30 px) rutschen – oder beliebig, solange er auf demselben Ding bleibt.
+  Auf Dingen zum Ziehen und auf Malflächen bleibt es bei 12 px, damit Ziehen kein Antippen ist.
+- Ein Daumen am Rand oder eine aufliegende Hand stören nicht. Die liegende Hand selbst zählt nicht: mit anderen
+  Berührungen auf dem Glas gilt nur, was kürzer als 1,2 s war (allein bis 3 s – ein Kind darf lange drücken).
+- Patscht die ganze Hand auf mehrere Dinge zugleich, zählt nichts; zwei Finger auf demselben Ding zählen einmal.
+- Wischt der Finger von einem Ding zum anderen, zählt nichts.
+- Den Klick, den der Browser vielleicht noch schickt, verwirft die App – nichts zählt doppelt. Maus, Tastatur,
+  Eingabefelder und der Elternbereich (Scrollen) bleiben, wie sie waren.
+
+Geprüft mit `node tools/touchsize.cjs` (jetzt 23 Prüfungen, 9 neue zum Antippen; die veröffentlichte Fassung
+scheitert an 7 davon) und dem Durchspiel-Test mit Berührungen statt Mausklicks (`TOUCH=1 node tools/playthrough.cjs`).

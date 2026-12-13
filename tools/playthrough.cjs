@@ -8,6 +8,8 @@ const OUT = process.argv[2] || 'smoke';
 const FILTER = process.argv[3] || '';
 const STEPS = (process.argv[4] || '0,1,2,3').split(',').map(Number);
 const SHOTS = !process.env.NOSHOT;
+// TOUCH=1: Antippen als Berührung wie auf dem iPad (geht durch js/engine/tap.js), sonst als Mausklick.
+const TOUCH = !!process.env.TOUCH;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -17,7 +19,8 @@ async function idle(page, ms = 12000) {
   await page.waitForFunction(() => { const a = document.querySelector('.task-area'); return a && !a.classList.contains('listening'); }, null, { timeout: ms }).catch(() => {});
 }
 const T = page => page.evaluate(() => window.__t);
-const tap = async (page, sel) => { await idle(page); await page.click(sel, { force: true, timeout: 5000 }); };
+const press = (page, sel) => (TOUCH ? page.tap(sel, { force: true, timeout: 5000 }) : page.click(sel, { force: true, timeout: 5000 }));
+const tap = async (page, sel) => { await idle(page); await press(page, sel); };
 
 async function drawStrokes(page, road) {
   // Punkte der Vorlage in Bildschirm-Koordinaten
@@ -98,7 +101,7 @@ async function solve(page) {
 
 (async () => {
   const browser = await chromium.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: TOUCH });
   await ctx.addInitScript(() => {
     window.__test = true;
     // Sprachausgabe im Test: fertig nach kurzer Zeit (Headless spricht nicht)
@@ -149,7 +152,7 @@ async function solve(page) {
         }
         // Die Truhe kommt nicht nach jeder Runde: entweder Geschenk wählen oder gleich die Knöpfe am Ende
         await page.waitForSelector('.gift-card, .goal-pony', { timeout: 8000 });
-        if (await page.$('.gift-card')) { await sleep(300); await page.click('.gift-card', { force: true }); }
+        if (await page.$('.gift-card')) { await sleep(300); await press(page, '.gift-card'); }
         await page.waitForSelector('.result-actions:not([hidden])', { timeout: 12000 });
       } catch (e) { ok = false; errors.push(`${label}: ${e.message.split('\n')[0]} (nach ${solved} Aufgaben)`); if (SHOTS) await page.screenshot({ path: `${OUT}/${label}-FAIL.png` }); }
       const stepAfter = await page.evaluate(id => JSON.parse(localStorage.getItem('burg-funkelstein.v1')).step[id], st.id);

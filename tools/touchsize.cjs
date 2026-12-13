@@ -17,6 +17,7 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const cdp = await ctx.newCDPSession(p);
+  // touchStart/touchMove nennen alle Berührungen auf dem Glas, touchEnd nur die, die gerade enden ([] = alle).
   const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
   const F = (x, y, r = 31, id = 1) => ({ x, y, radiusX: r, radiusY: r, id });
   await p.goto(base); await p.waitForSelector('.start');
@@ -30,7 +31,8 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
   async function drag(a, z, r, extra = []) {
     await touch('touchStart', [...extra, F(a.x, a.y, r)]);
     for (let k = 1; k <= 12; k++) await touch('touchMove', [...extra.map((h, j) => ({ ...h, x: h.x + ((k + j) % 3) - 1 })), F(a.x + (z.x - a.x) * k / 12, a.y + (z.y - a.y) * k / 12, r)]);
-    if (extra.length) await touch('touchEnd', extra); else await touch('touchEnd', []);
+    // Achtung: touchEnd nennt die Berührungen, die enden (hier der Finger); die Hand bleibt liegen.
+    await touch('touchEnd', [F(z.x, z.y, r)]);
     await sleep(300);
   }
   const startRound = (station, place, idx, step = 0) => p.evaluate(([st, pl, i, s0]) => import('./js/engine/storage.js').then(s => { s.getState().step[st] = s0; s.save(); window.__go('round', { place: pl, idx: i }); }), [station, place, idx, step]);
@@ -82,7 +84,7 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
     const handOn = F(items[items.length - 1].x, items[items.length - 1].y, 42, 7);
     await touch('touchStart', [handOn]); await sleep(200);
     await touch('touchStart', [handOn, F(items[0].x, items[0].y, 31)]); await sleep(80);
-    await touch('touchEnd', [handOn]); await sleep(1300);
+    await touch('touchEnd', [F(items[0].x, items[0].y, 31)]); await sleep(1300);
     await touch('touchEnd', []); await sleep(400);
     ok((await filled()) === before + 1, 'In die Kiste: Hand liegt auf einem Ding, Finger tippt ein anderes – genau eins kommt hinein');
   }
@@ -99,7 +101,8 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
       const extra = hand ? [hand] : [];
       await touch('touchStart', [...extra, F(pts[0].x, pts[0].y, r)]);
       for (const q of pts) await touch('touchMove', [...extra.map(jit), F(q.x, q.y, r)]);
-      if (hand) await touch('touchEnd', extra);
+      const last = pts[pts.length - 1];
+      if (hand) await touch('touchEnd', [F(last.x, last.y, r)]);   // erst der Finger, dann die Hand
       await touch('touchEnd', []); await sleep(250);
     }
     await sleep(1200);
@@ -121,6 +124,72 @@ const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) fails++; 
     const hand = { x: r0.right - 60, y: r0.bottom - 40, radiusX: 60, radiusY: 60, id: 2 };
     await touch('touchStart', [hand]); for (let k = 0; k < 8; k++) await touch('touchMove', [{ ...hand, x: hand.x - k * 6 }]); await touch('touchEnd', []); await sleep(400);
     ok((await p.$$eval('.userink path', l => l.length)) === strokes0, 'Formen malen: der Handballen allein malt nichts');
+  }
+
+  // ---------- Antippen (Edelsteine zählen: jedes angetippte Ding wird gezählt) ----------
+  // Der Browser klickt nur, wenn der Finger stillhält und sonst nichts auf dem Glas liegt; engine/tap.js entscheidet selbst.
+  {
+    const counted = () => p.$$eval('.field .item.counted', l => l.length);
+    const items = () => centerAll('.field .item:not(.counted)');
+    const fresh = async () => {
+      await startRound('zahl-zaehlen', 'zahl', 0, 2); await idle();
+      await p.evaluate(() => { window.__clicks = 0; if (!window.__cc) { window.__cc = 1; addEventListener('click', () => { window.__clicks++; }); } });
+    };
+    const clicks = () => p.evaluate(() => window.__clicks);
+    await fresh();
+    if (await p.$('.field .item')) {
+      let [a] = await items();
+      await tap(a, 21);
+      ok((await counted()) === 1 && (await clicks()) === 1, `Antippen: Fingerkuppe tippt – zählt genau einmal (${await clicks()} Klick)`);
+
+      await idle(); [a] = await items();
+      await touch('touchStart', [F(a.x, a.y, 21)]);
+      for (let k = 1; k <= 5; k++) { await touch('touchMove', [F(a.x + k * 4, a.y + k * 3, 21)]); await sleep(30); }
+      await touch('touchEnd', []); await sleep(250);
+      ok((await counted()) === 2, 'Antippen: der Finger rutscht beim Tippen 25 px – zählt');
+
+      await idle(); [a] = await items();
+      const thumb = F(1014, 420, 21, 7);   // rechter Rand, wo die Hand das iPad hält
+      await touch('touchStart', [thumb]); await sleep(300);
+      await touch('touchStart', [thumb, F(a.x, a.y, 21)]); await sleep(90);
+      await touch('touchEnd', [F(a.x, a.y, 21)]); await sleep(250);
+      ok((await counted()) === 3, 'Antippen: der Daumen hält das iPad am Rand fest, ein Finger tippt – zählt');
+      await sleep(2000); await touch('touchEnd', []); await sleep(250);
+      ok((await counted()) === 3, 'Antippen: der Daumen am Rand zählt selbst nicht');
+
+      await idle(); let list = await items();
+      const hand = F(list[list.length - 1].x, list[list.length - 1].y, 42, 8);
+      await touch('touchStart', [hand]); await sleep(300);
+      await touch('touchStart', [hand, F(list[0].x, list[0].y, 31)]); await sleep(90);
+      await touch('touchEnd', [F(list[0].x, list[0].y, 31)]); await sleep(1400);
+      await touch('touchEnd', []); await sleep(250);
+      ok((await counted()) === 4, 'Antippen: die Handkante liegt auf einem Ding, der Finger tippt ein anderes – genau eins zählt');
+
+      await idle(); [a] = await items();
+      await touch('touchStart', [F(a.x, a.y, 31)]); await sleep(1600); await touch('touchEnd', []); await sleep(250);
+      ok((await counted()) === 5, 'Antippen: ein Kind drückt allein lange (1,6 s) – zählt');
+    } else console.log('- Antippen: keine Dinge zum Zählen, übersprungen');
+
+    await fresh();
+    if ((await items()).length >= 3) {
+      const [a, b2, c] = await items();
+      await touch('touchStart', [F(a.x, a.y, 31, 1)]); await sleep(30);
+      await touch('touchStart', [F(a.x, a.y, 31, 1), F(b2.x, b2.y, 31, 2)]); await sleep(30);
+      await touch('touchStart', [F(a.x, a.y, 31, 1), F(b2.x, b2.y, 31, 2), F(c.x, c.y, 31, 3)]); await sleep(120);
+      await touch('touchEnd', []); await sleep(300);
+      ok((await counted()) === 0, 'Antippen: die ganze Hand patscht auf drei Dinge – nichts zählt');
+
+      await idle(); const [d] = await items();
+      await touch('touchStart', [F(d.x - 8, d.y, 21, 1), F(d.x + 8, d.y, 21, 2)]); await sleep(90);
+      await touch('touchEnd', []); await sleep(300);
+      ok((await counted()) === 1, 'Antippen: zwei Finger zugleich auf demselben Ding – zählt einmal');
+
+      await idle(); const [e1, , e3] = await items();
+      await touch('touchStart', [F(e1.x, e1.y, 21)]);
+      for (let k = 1; k <= 8; k++) await touch('touchMove', [F(e1.x + (e3.x - e1.x) * k / 8, e1.y + (e3.y - e1.y) * k / 8, 21)]);
+      await touch('touchEnd', []); await sleep(300);
+      ok((await counted()) === 1, 'Antippen: der Finger wischt von einem Ding zum anderen – nichts zählt');
+    } else console.log('- Antippen (Hand): zu wenig Dinge, übersprungen');
   }
 
   // ---------- Finger liegt schon während der Ansage ----------
